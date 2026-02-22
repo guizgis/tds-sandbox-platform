@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opa
+  namespace: tds-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opa
+  template:
+    metadata:
+      labels:
+        app: opa
+    spec:
+      containers:
+      - name: opa
+        image: openpolicyagent/opa:latest
+        args:
+        - "run"
+        - "--server"
+        - "--addr=0.0.0.0:8181"
+        - "/policies"
+        ports:
+        - name: http
+          containerPort: 8181
+        volumeMounts:
+        - name: opa-policies
+          mountPath: /policies
+      volumes:
+      - name: opa-policies
+        configMap:
+          name: opa-policies
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opa-service
+  namespace: tds-system
+spec:
+  selector:
+    app: opa
+  ports:
+  - protocol: TCP
+    port: 8181
+    targetPort: 8181
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opa-policies
+  namespace: tds-system
+data:
+  policy.rego: |
+    package tds.sandbox.admission
+
+    default allow = false
+
+    # 规则 1: DEV 环境禁止访问 Tier 3 数据
+    deny[msg] {
+        input.request.type == "DEV"
+        input.request.dataset_tier == "tier3"
+        msg := "DEV sandbox cannot access Tier 3 sensitive data"
+    }
+
+    # 规则 2: RUN 环境必须有授权的 Algorithm Hash
+    deny[msg] {
+        input.request.type == "RUN"
+        not input.request.algorithm_hash
+        msg := "RUN sandbox must provide an algorithm hash"
+    }
+
+    # 默认允许: 如果没有 deny 规则命中
+    allow {
+        count(deny) == 0
+    }
+
+    # 返回脱敏义务
+    obligations["mask_phone"] {
+        allow
+        input.request.dataset_contains_pii == true
+    }

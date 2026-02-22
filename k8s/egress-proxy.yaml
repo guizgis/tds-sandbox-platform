@@ -1,0 +1,139 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress-proxy
+  namespace: tds-system
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: egress-proxy
+  template:
+    metadata:
+      labels:
+        app: egress-proxy
+    spec:
+      containers:
+      - name: squid
+        image: ubuntu/squid:latest
+        volumeMounts:
+        - name: config
+          mountPath: /etc/squid/squid.conf
+          subPath: squid.conf
+        - name: squid-logs
+          mountPath: /var/log/squid
+        ports:
+        - containerPort: 3128
+      - name: audit-forwarder
+        image: python:3.12-alpine
+        env:
+        - name: AUDIT_ENDPOINT
+          value: http://control-plane-api.tds-system:8090/v1/audit/events
+        - name: TENANT_DEFAULT
+          value: unknown
+        - name: SANDBOX_DEFAULT
+          value: unknown
+        volumeMounts:
+        - name: squid-logs
+          mountPath: /var/log/squid
+        - name: audit-forwarder
+          mountPath: /opt/audit
+        command: ["python", "/opt/audit/egress_audit_forwarder.py"]
+      volumes:
+      - name: config
+        configMap:
+          name: egress-proxy-config
+      - name: squid-logs
+        emptyDir: {}
+      - name: audit-forwarder
+        configMap:
+          name: egress-audit-forwarder
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: egress-proxy-config
+  namespace: tds-system
+data:
+  squid.conf: |
+    # (内容与 proxy/squid.conf 一致)
+    # ...
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: egress-audit-forwarder
+  namespace: tds-system
+data:
+  egress_audit_forwarder.py: |
+    import json
+    import os
+    import time
+    import uuid
+    import datetime
+    import urllib.request
+
+    LOG_PATH = "/var/log/squid/access.log"
+    AUDIT_ENDPOINT = os.environ.get("AUDIT_ENDPOINT")
+    TENANT_DEFAULT = os.environ.get("TENANT_DEFAULT", "unknown")
+    SANDBOX_DEFAULT = os.environ.get("SANDBOX_DEFAULT", "unknown")
+
+    def post_event(raw_line: str, tenant_id: str, sandbox_id: str) -> None:
+        payload = {
+            "event_id": str(uuid.uuid4()),
+            "tenant_id": tenant_id or TENANT_DEFAULT,
+            "sandbox_id": sandbox_id or SANDBOX_DEFAULT,
+            "event_type": "egress-access",
+            "occurred_at": datetime.datetime.utcnow().isoformat() + "Z",
+            "payload": {"raw": raw_line.strip()},
+        }
+        try:
+            data = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(
+                AUDIT_ENDPOINT,
+                data=data,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            urllib.request.urlopen(req, timeout=2).read()
+        except Exception:
+            pass
+
+    def parse_line(line: str):
+        # logformat: timestamp client_ip method url status bytes tenant_id sandbox_id
+        parts = line.strip().split()
+        if len(parts) < 8:
+            return None, None
+        tenant_id = parts[6] if parts[6] != "-" else ""
+        sandbox_id = parts[7] if parts[7] != "-" else ""
+        return tenant_id, sandbox_id
+
+    def tail_f(path: str):
+        with open(path, "r") as f:
+            f.seek(0, 2)
+            while True:
+                line = f.readline()
+                if not line:
+                    time.sleep(0.2)
+                    continue
+                yield line
+
+    if __name__ == "__main__":
+        while not os.path.exists(LOG_PATH):
+            time.sleep(0.5)
+        for line in tail_f(LOG_PATH):
+            tenant_id, sandbox_id = parse_line(line)
+            post_event(line, tenant_id, sandbox_id)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress-proxy-service
+  namespace: tds-system
+spec:
+  selector:
+    app: egress-proxy
+  ports:
+  - protocol: TCP
+    port: 3128
+    targetPort: 3128
