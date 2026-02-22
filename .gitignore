@@ -16,3 +16,6 @@ frontend/vite.log
 
 # Local env overrides
 .env.local
+
+# Java
+backend/target/
