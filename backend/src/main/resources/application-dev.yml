@@ -1,0 +1,11 @@
+logging:
+  level:
+    root: INFO
+    io.tds.controlplane: DEBUG
+
+app:
+  auth:
+    enabled: false
+
+knife4j:
+  enable: true

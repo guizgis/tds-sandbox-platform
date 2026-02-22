@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: tds-control-plane
+  main:
+    allow-bean-definition-overriding: true
+  autoconfigure:
+    exclude:
+      - org.apache.shiro.spring.boot.autoconfigure.ShiroAutoConfiguration
+      - org.apache.shiro.spring.boot.autoconfigure.ShiroBeanAutoConfiguration
+      - org.apache.shiro.spring.boot.autoconfigure.ShiroAnnotationProcessorAutoConfiguration
+      - org.apache.shiro.spring.config.web.autoconfigure.ShiroWebAutoConfiguration
+  profiles:
+    active: dev
+  jackson:
+    time-zone: UTC
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+server:
+  port: ${CONTROL_PLANE_PORT:8093}
+
+app:
+  auth:
+    jwt-secret: ${TDS_JWT_SECRET:tds-dev-secret}
+    enabled: ${TDS_AUTH_ENABLED:true}
+  datasource:
+    postgres:
+      enabled: true
+      url: jdbc:postgresql://${TDS_DB_HOST:172.16.0.212}:${TDS_DB_PORT:5432}/${TDS_DB_NAME:tds_control_plane}
+      username: ${TDS_DB_USER:sde}
+      password: ${TDS_DB_PASSWORD:sde}
+      driver-class-name: org.postgresql.Driver
+    mysql:
+      enabled: false
+      url: ${TDS_MYSQL_URL:jdbc:mysql://127.0.0.1:3306/tds_control_plane}
+      username: ${TDS_MYSQL_USER:root}
+      password: ${TDS_MYSQL_PASSWORD:root}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+    oracle:
+      enabled: false
+      url: ${TDS_ORACLE_URL:jdbc:oracle:thin:@127.0.0.1:1521/FREEPDB1}
+      username: ${TDS_ORACLE_USER:system}
+      password: ${TDS_ORACLE_PASSWORD:oracle}
+      driver-class-name: oracle.jdbc.OracleDriver
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs

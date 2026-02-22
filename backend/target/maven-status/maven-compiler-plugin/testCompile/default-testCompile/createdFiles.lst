@@ -1,0 +1,3 @@
+io/tds/controlplane/TestSecurityConfig.class
+io/tds/controlplane/JwtUtilTest.class
+io/tds/controlplane/GovernanceApiContractTest.class
