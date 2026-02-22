@@ -1,0 +1,21 @@
+version: 2026-Q1
+retained_services:
+  - name: delivery-worker
+    owner: data-delivery-team
+    sla_class: bronze
+    compatibility_tests:
+      - tests/e2e/test_delivery_worker.py
+    review_quarterly: true
+  - name: federated-agent-script
+    owner: edge-runtime-team
+    sla_class: silver
+    compatibility_tests:
+      - scripts/federated_agent.py
+    review_quarterly: true
+  - name: proof-generator
+    owner: data-provenance-team
+    sla_class: silver
+    compatibility_tests:
+      - scripts/proof_generator.py
+      - scripts/proof_verifier.py
+    review_quarterly: true

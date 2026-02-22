@@ -5,6 +5,7 @@ import io.tds.controlplane.model.MeteringEventEntity;
 import io.tds.controlplane.model.PolicySimulationEntity;
 import io.tds.controlplane.service.GovernanceService;
 import io.tds.controlplane.service.InitDbService;
+import io.tds.controlplane.service.MigrationGovernanceService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,9 @@ class GovernanceApiContractTest {
 
     @MockBean
     private GovernanceService governanceService;
+
+    @MockBean
+    private MigrationGovernanceService migrationGovernanceService;
 
     @MockBean
     private InitDbService initDbService;
@@ -79,5 +83,23 @@ class GovernanceApiContractTest {
                         .content("{\"tenantId\":\"tenant-a\",\"sandboxId\":\"sb-1\",\"eventType\":\"test\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.inserted").value(true));
+    }
+
+    @Test
+    void migrationDashboardContracts() throws Exception {
+        Map<String, Object> gate = new HashMap<String, Object>();
+        gate.put("approved", true);
+        Map<String, Object> ownership = new HashMap<String, Object>();
+        ownership.put("generated_at", "2026-02-22T10:00:00Z");
+        when(migrationGovernanceService.latestGateReport()).thenReturn(gate);
+        when(migrationGovernanceService.runtimeOwnershipOverview()).thenReturn(ownership);
+
+        mockMvc.perform(get("/v1/migration/gate-report"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.approved").value(true));
+
+        mockMvc.perform(get("/v1/migration/runtime-ownership"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generated_at").value("2026-02-22T10:00:00Z"));
     }
 }

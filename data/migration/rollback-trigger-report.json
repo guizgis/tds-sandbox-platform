@@ -1,0 +1,22 @@
+{
+  "metrics": {
+    "error_rate_delta": 0.001,
+    "auth_failure_delta": 0.0005,
+    "latency_p95_regression": 0.04,
+    "audit_gap_count": 0
+  },
+  "thresholds": {
+    "error_rate_delta_max": 0.003,
+    "auth_failure_delta_max": 0.002,
+    "latency_p95_regression_max": 0.1,
+    "audit_gap_count_max": 0,
+    "recovery_time_objective_minutes": 10
+  },
+  "checks": {
+    "error_rate_delta": true,
+    "auth_failure_delta": true,
+    "latency_p95_regression": true,
+    "audit_gap_count": true
+  },
+  "rollback_required": false
+}

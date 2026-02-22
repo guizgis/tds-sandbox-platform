@@ -1,0 +1,21 @@
+{
+  "summary": {
+    "total": 2,
+    "warnings": 1,
+    "breakings": 0
+  },
+  "endpoints": [
+    {
+      "endpoint": "/v1/policies/simulations",
+      "warnings": [
+        "extra field in java: items[].approved"
+      ],
+      "breakings": []
+    },
+    {
+      "endpoint": "/v1/slo/configs",
+      "warnings": [],
+      "breakings": []
+    }
+  ]
+}

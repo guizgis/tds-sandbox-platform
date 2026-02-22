@@ -1,0 +1,40 @@
+version: 2026-02-22
+owner: backend-architecture-group
+review_cadence: biweekly
+services:
+  - name: control-plane-governance-api
+    tier: P0
+    runtime_current: python
+    runtime_target: java
+    owner: control-plane-backend
+    rationale: core policy/slo/metering entrypoint with strict audit needs
+  - name: control-plane-lifecycle-api
+    tier: P0
+    runtime_current: python
+    runtime_target: java
+    owner: control-plane-backend
+    rationale: end-to-end lifecycle gates and export approvals are compliance-critical
+  - name: scheduler-governance
+    tier: P1
+    runtime_current: python
+    runtime_target: java
+    owner: scheduler-platform
+    rationale: important for capacity fairness but migration window must avoid business peaks
+  - name: agent-resilience-api
+    tier: P1
+    runtime_current: python
+    runtime_target: java
+    owner: edge-runtime-team
+    rationale: operationally important but acceptable in phased migration
+  - name: delivery-worker
+    tier: P2
+    runtime_current: python
+    runtime_target: retain-python
+    owner: data-delivery-team
+    rationale: script-heavy integration with low ROI for immediate rewrite
+  - name: proof-generator
+    tier: P2
+    runtime_current: python
+    runtime_target: retain-python
+    owner: data-provenance-team
+    rationale: crypto utility with stable interface and low change frequency

@@ -12,6 +12,7 @@ const domains = [
   { label: '计量账单', value: '/governance/metering' },
   { label: '分级调度', value: '/governance/scheduler' },
   { label: 'Agent韧性', value: '/governance/agent' },
+  { label: '迁移治理', value: '/governance/migration' },
 ];
 
 export default function GovernanceWorkspace({ children }: { children: React.ReactNode }) {

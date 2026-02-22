@@ -1,0 +1,7 @@
+{
+  "error_rate_delta_max": 0.003,
+  "auth_failure_delta_max": 0.002,
+  "latency_p95_regression_max": 0.10,
+  "audit_gap_count_max": 0,
+  "recovery_time_objective_minutes": 10
+}

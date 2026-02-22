@@ -1,0 +1,33 @@
+{
+  "/v1/policies/simulations": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "simulation_id": "id-1",
+          "state": "APPROVED",
+          "approved": true
+        }
+      ]
+    },
+    "error_model": {
+      "code": "string",
+      "message": "string"
+    }
+  },
+  "/v1/slo/configs": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "tenant_id": "tenant-a",
+          "availability_target": 99.9
+        }
+      ]
+    },
+    "error_model": {
+      "code": "string",
+      "message": "string"
+    }
+  }
+}

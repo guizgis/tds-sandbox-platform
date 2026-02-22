@@ -19,3 +19,4 @@ frontend/vite.log
 
 # Java
 backend/target/
+java-operator/target/

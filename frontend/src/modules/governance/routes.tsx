@@ -6,6 +6,7 @@ import GovernanceLayoutPage from './pages/GovernanceLayoutPage';
 import GovernanceOverviewPage from './pages/GovernanceOverviewPage';
 import LifecyclePage from './pages/LifecyclePage';
 import MeteringBillingPage from './pages/MeteringBillingPage';
+import MigrationGovernancePage from './pages/MigrationGovernancePage';
 import PolicySimulationPage from './pages/PolicySimulationPage';
 import SchedulerPage from './pages/SchedulerPage';
 import SloGovernancePage from './pages/SloGovernancePage';
@@ -25,6 +26,7 @@ export default function GovernanceRoutes() {
           <Route path="metering" element={<MeteringBillingPage />} />
           <Route path="scheduler" element={<SchedulerPage />} />
           <Route path="agent" element={<AgentResiliencePage />} />
+          <Route path="migration" element={<MigrationGovernancePage />} />
         </Route>
       </Routes>
     </GovernanceContextProvider>

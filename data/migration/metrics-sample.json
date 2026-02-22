@@ -1,0 +1,6 @@
+{
+  "error_rate_delta": 0.001,
+  "auth_failure_delta": 0.0005,
+  "latency_p95_regression": 0.04,
+  "audit_gap_count": 0
+}

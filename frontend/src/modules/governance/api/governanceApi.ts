@@ -8,6 +8,8 @@ import {
   createSimulation,
   executeExport,
   getAcceptanceRun,
+  getMigrationGateReport,
+  getMigrationRuntimeOwnership,
   getAuditChain,
   evaluateSlo,
   getAgentState,
@@ -75,4 +77,6 @@ export const governanceApi = {
   retryExport: (requestId: string, payload: Record<string, unknown>) =>
     withErrorNormalization(() => retryExport(requestId, payload)),
   getAuditChain: (runId: string) => withErrorNormalization(() => getAuditChain(runId)),
+  getMigrationGateReport: () => withErrorNormalization(() => getMigrationGateReport()),
+  getMigrationRuntimeOwnership: () => withErrorNormalization(() => getMigrationRuntimeOwnership()),
 };

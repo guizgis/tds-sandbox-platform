@@ -1,0 +1,17 @@
+{
+  "approved": true,
+  "contract_ok": true,
+  "triggers_ok": true,
+  "reasons": [],
+  "contract_summary": {
+    "total": 2,
+    "warnings": 1,
+    "breakings": 0
+  },
+  "trigger_checks": {
+    "error_rate_delta": true,
+    "auth_failure_delta": true,
+    "latency_p95_regression": true,
+    "audit_gap_count": true
+  }
+}

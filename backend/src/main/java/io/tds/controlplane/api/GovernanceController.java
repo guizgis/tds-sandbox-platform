@@ -6,6 +6,7 @@ import io.tds.controlplane.model.MeteringEventEntity;
 import io.tds.controlplane.model.PolicySimulationEntity;
 import io.tds.controlplane.model.SloConfigEntity;
 import io.tds.controlplane.service.GovernanceService;
+import io.tds.controlplane.service.MigrationGovernanceService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -13,9 +14,12 @@ import java.util.*;
 @RestController
 public class GovernanceController {
     private final GovernanceService governanceService;
+    private final MigrationGovernanceService migrationGovernanceService;
 
-    public GovernanceController(GovernanceService governanceService) {
+    public GovernanceController(GovernanceService governanceService,
+                                MigrationGovernanceService migrationGovernanceService) {
         this.governanceService = governanceService;
+        this.migrationGovernanceService = migrationGovernanceService;
     }
 
     @Operation(summary = "List policy simulations")
@@ -134,5 +138,17 @@ public class GovernanceController {
             payload.setOccurredAt(new Date().toInstant().toString());
         }
         return governanceService.saveAudit(payload);
+    }
+
+    @Operation(summary = "Get migration runtime ownership overview")
+    @GetMapping("/v1/migration/runtime-ownership")
+    public Map<String, Object> runtimeOwnership() {
+        return migrationGovernanceService.runtimeOwnershipOverview();
+    }
+
+    @Operation(summary = "Get latest migration cutover gate report")
+    @GetMapping("/v1/migration/gate-report")
+    public Map<String, Object> latestGateReport() {
+        return migrationGovernanceService.latestGateReport();
     }
 }

@@ -146,3 +146,13 @@ export async function getAuditChain(runId: string) {
   const { data } = await cpApi.get('/v1/audit/chain', { params: { run_id: runId } });
   return data;
 }
+
+export async function getMigrationGateReport() {
+  const { data } = await cpApi.get('/v1/migration/gate-report');
+  return data;
+}
+
+export async function getMigrationRuntimeOwnership() {
+  const { data } = await cpApi.get('/v1/migration/runtime-ownership');
+  return data;
+}
