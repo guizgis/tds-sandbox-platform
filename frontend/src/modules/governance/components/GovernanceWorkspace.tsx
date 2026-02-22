@@ -5,6 +5,7 @@ import { useGovernanceContext } from '../context/GovernanceContext';
 
 const domains = [
   { label: '总览', value: '/governance/overview' },
+  { label: '全流程验收', value: '/governance/acceptance' },
   { label: '生命周期', value: '/governance/lifecycle' },
   { label: '策略仿真', value: '/governance/policy' },
   { label: 'SLO', value: '/governance/slo' },

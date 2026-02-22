@@ -14,6 +14,7 @@
 
 ## Critical Workflows
 
+- [ ] Full-flow acceptance: create run -> onboarding precheck/bind -> development complete -> export request/approve/execute -> gate ready
 - [ ] Policy simulation: create + approve + result feedback visible
 - [ ] SLO: save + evaluate + action message visible
 - [ ] Metering: ingest + quota + billing drill-down visible

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { GovernanceContextProvider } from './context/GovernanceContext';
+import AcceptanceFlowPage from './pages/AcceptanceFlowPage';
 import AgentResiliencePage from './pages/AgentResiliencePage';
 import GovernanceLayoutPage from './pages/GovernanceLayoutPage';
 import GovernanceOverviewPage from './pages/GovernanceOverviewPage';
@@ -17,6 +18,7 @@ export default function GovernanceRoutes() {
         <Route path="console" element={<Navigate to="../overview" replace />} />
         <Route element={<GovernanceLayoutPage />}>
           <Route path="overview" element={<GovernanceOverviewPage />} />
+          <Route path="acceptance" element={<AcceptanceFlowPage />} />
           <Route path="lifecycle" element={<LifecyclePage />} />
           <Route path="policy" element={<PolicySimulationPage />} />
           <Route path="slo" element={<SloGovernancePage />} />

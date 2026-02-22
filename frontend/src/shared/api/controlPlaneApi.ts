@@ -96,3 +96,53 @@ export async function getAgentState(agentId: string) {
   const { data } = await cpApi.get(`/v1/agents/${agentId}/state`);
   return data;
 }
+
+export async function createAcceptanceRun(payload: Record<string, unknown>) {
+  const { data } = await cpApi.post('/v1/acceptance/runs', payload);
+  return data;
+}
+
+export async function getAcceptanceRun(runId: string) {
+  const { data } = await cpApi.get(`/v1/acceptance/runs/${runId}`);
+  return data;
+}
+
+export async function onboardingPrecheck(payload: Record<string, unknown>) {
+  const { data } = await cpApi.post('/v1/onboarding/precheck', payload);
+  return data;
+}
+
+export async function onboardingBind(payload: Record<string, unknown>) {
+  const { data } = await cpApi.post('/v1/onboarding/bind', payload);
+  return data;
+}
+
+export async function completeDevelopment(payload: Record<string, unknown>) {
+  const { data } = await cpApi.post('/v1/development/complete', payload);
+  return data;
+}
+
+export async function createExportRequest(payload: Record<string, unknown>) {
+  const { data } = await cpApi.post('/v1/exports/requests', payload);
+  return data;
+}
+
+export async function approveExportRequest(requestId: string, payload: Record<string, unknown>) {
+  const { data } = await cpApi.post(`/v1/exports/requests/${requestId}/approve`, payload);
+  return data;
+}
+
+export async function executeExport(payload: Record<string, unknown>) {
+  const { data } = await cpApi.post('/v1/exports/execute', payload);
+  return data;
+}
+
+export async function retryExport(requestId: string, payload: Record<string, unknown>) {
+  const { data } = await cpApi.post(`/v1/exports/requests/${requestId}/retry`, payload);
+  return data;
+}
+
+export async function getAuditChain(runId: string) {
+  const { data } = await cpApi.get('/v1/audit/chain', { params: { run_id: runId } });
+  return data;
+}

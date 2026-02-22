@@ -156,6 +156,53 @@ def ensure_schema() -> None:
                 )
                 """
             )
+            cur.execute(
+                f"""
+                CREATE TABLE IF NOT EXISTS {DB_SCHEMA}.acceptance_runs (
+                    run_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    sandbox_id TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    gate_status TEXT NOT NULL,
+                    stages JSON NOT NULL,
+                    criteria_unmet JSON NOT NULL,
+                    reconciliation_needed BOOLEAN NOT NULL DEFAULT FALSE,
+                    reconciliation_notes JSON NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+            cur.execute(
+                f"""
+                CREATE TABLE IF NOT EXISTS {DB_SCHEMA}.dataset_bindings (
+                    dataset_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    pvc_name TEXT NOT NULL,
+                    bound_sandbox_id TEXT,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+            cur.execute(
+                f"""
+                CREATE TABLE IF NOT EXISTS {DB_SCHEMA}.export_requests (
+                    request_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    sandbox_id TEXT NOT NULL,
+                    run_id TEXT NOT NULL,
+                    idempotency_key TEXT NOT NULL UNIQUE,
+                    approval_ref TEXT,
+                    status TEXT NOT NULL,
+                    retry_count INTEGER NOT NULL DEFAULT 0,
+                    max_retries INTEGER NOT NULL DEFAULT 3,
+                    execution_receipt_id TEXT,
+                    failure_reason TEXT,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
 
 
 @contextmanager
@@ -267,6 +314,8 @@ def list_slo_configs() -> List[Dict]:
 
 def insert_metering_event(event: MeteringEvent) -> bool:
     row = asdict(event)
+    if isinstance(row.get("metadata"), dict):
+        row["metadata"] = json.dumps(row["metadata"])
     with db_cursor() as cur:
         cur.execute(
             f"SELECT 1 FROM {DB_SCHEMA}.metering_events WHERE event_id=%s",
@@ -493,3 +542,292 @@ def insert_audit_event(event: Dict) -> bool:
             event,
         )
         return cur.rowcount > 0
+
+
+def create_acceptance_run(run: Dict) -> None:
+    with db_cursor() as cur:
+        cur.execute(
+            f"""
+            INSERT INTO {DB_SCHEMA}.acceptance_runs (
+                run_id, tenant_id, sandbox_id, status, gate_status, stages, criteria_unmet,
+                reconciliation_needed, reconciliation_notes
+            ) VALUES (
+                %(run_id)s, %(tenant_id)s, %(sandbox_id)s, %(status)s, %(gate_status)s,
+                %(stages)s, %(criteria_unmet)s, %(reconciliation_needed)s, %(reconciliation_notes)s
+            )
+            """,
+            {
+                **run,
+                "stages": json.dumps(run["stages"]),
+                "criteria_unmet": json.dumps(run.get("criteria_unmet", [])),
+                "reconciliation_notes": json.dumps(run.get("reconciliation_notes", [])),
+            },
+        )
+
+
+def update_acceptance_run(run: Dict) -> None:
+    with db_cursor() as cur:
+        cur.execute(
+            f"""
+            UPDATE {DB_SCHEMA}.acceptance_runs SET
+                status = %(status)s,
+                gate_status = %(gate_status)s,
+                stages = %(stages)s,
+                criteria_unmet = %(criteria_unmet)s,
+                reconciliation_needed = %(reconciliation_needed)s,
+                reconciliation_notes = %(reconciliation_notes)s,
+                updated_at = NOW()
+            WHERE run_id = %(run_id)s
+            """,
+            {
+                **run,
+                "stages": json.dumps(run["stages"]),
+                "criteria_unmet": json.dumps(run.get("criteria_unmet", [])),
+                "reconciliation_notes": json.dumps(run.get("reconciliation_notes", [])),
+            },
+        )
+
+
+def get_acceptance_run(run_id: str) -> Optional[Dict]:
+    with db_cursor() as cur:
+        cur.execute(
+            f"SELECT * FROM {DB_SCHEMA}.acceptance_runs WHERE run_id=%s",
+            (run_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return None
+        row["stages"] = _to_json_dict(row.get("stages"), default={})
+        row["criteria_unmet"] = _to_json_list(row.get("criteria_unmet"))
+        row["reconciliation_notes"] = _to_json_list(row.get("reconciliation_notes"))
+        return row
+
+
+def list_acceptance_runs(tenant_id: Optional[str], sandbox_id: Optional[str]) -> List[Dict]:
+    with db_cursor() as cur:
+        if tenant_id and sandbox_id:
+            cur.execute(
+                f"""
+                SELECT * FROM {DB_SCHEMA}.acceptance_runs
+                WHERE tenant_id=%s AND sandbox_id=%s
+                ORDER BY updated_at DESC
+                LIMIT 100
+                """,
+                (tenant_id, sandbox_id),
+            )
+        elif tenant_id:
+            cur.execute(
+                f"""
+                SELECT * FROM {DB_SCHEMA}.acceptance_runs
+                WHERE tenant_id=%s
+                ORDER BY updated_at DESC
+                LIMIT 100
+                """,
+                (tenant_id,),
+            )
+        elif sandbox_id:
+            cur.execute(
+                f"""
+                SELECT * FROM {DB_SCHEMA}.acceptance_runs
+                WHERE sandbox_id=%s
+                ORDER BY updated_at DESC
+                LIMIT 100
+                """,
+                (sandbox_id,),
+            )
+        else:
+            cur.execute(
+                f"""
+                SELECT * FROM {DB_SCHEMA}.acceptance_runs
+                ORDER BY updated_at DESC
+                LIMIT 100
+                """
+            )
+        rows = list(cur.fetchall())
+        for row in rows:
+            row["stages"] = _to_json_dict(row.get("stages"), default={})
+            row["criteria_unmet"] = _to_json_list(row.get("criteria_unmet"))
+            row["reconciliation_notes"] = _to_json_list(row.get("reconciliation_notes"))
+        return rows
+
+
+def upsert_dataset_binding(binding: Dict) -> None:
+    with db_cursor() as cur:
+        cur.execute(
+            f"""
+            UPDATE {DB_SCHEMA}.dataset_bindings SET
+                tenant_id = %(tenant_id)s,
+                pvc_name = %(pvc_name)s,
+                bound_sandbox_id = %(bound_sandbox_id)s,
+                updated_at = NOW()
+            WHERE dataset_id = %(dataset_id)s
+            """,
+            binding,
+        )
+        if cur.rowcount == 0:
+            cur.execute(
+                f"""
+                INSERT INTO {DB_SCHEMA}.dataset_bindings (
+                    dataset_id, tenant_id, pvc_name, bound_sandbox_id
+                ) VALUES (
+                    %(dataset_id)s, %(tenant_id)s, %(pvc_name)s, %(bound_sandbox_id)s
+                )
+                """,
+                binding,
+            )
+
+
+def get_dataset_binding(dataset_id: str) -> Optional[Dict]:
+    with db_cursor() as cur:
+        cur.execute(
+            f"SELECT * FROM {DB_SCHEMA}.dataset_bindings WHERE dataset_id=%s",
+            (dataset_id,),
+        )
+        return cur.fetchone()
+
+
+def create_export_request(row: Dict) -> None:
+    with db_cursor() as cur:
+        cur.execute(
+            f"""
+            INSERT INTO {DB_SCHEMA}.export_requests (
+                request_id, tenant_id, sandbox_id, run_id, idempotency_key,
+                approval_ref, status, retry_count, max_retries, execution_receipt_id, failure_reason
+            ) VALUES (
+                %(request_id)s, %(tenant_id)s, %(sandbox_id)s, %(run_id)s, %(idempotency_key)s,
+                %(approval_ref)s, %(status)s, %(retry_count)s, %(max_retries)s, %(execution_receipt_id)s, %(failure_reason)s
+            )
+            """,
+            row,
+        )
+
+
+def update_export_request(row: Dict) -> None:
+    with db_cursor() as cur:
+        cur.execute(
+            f"""
+            UPDATE {DB_SCHEMA}.export_requests SET
+                approval_ref = %(approval_ref)s,
+                status = %(status)s,
+                retry_count = %(retry_count)s,
+                max_retries = %(max_retries)s,
+                execution_receipt_id = %(execution_receipt_id)s,
+                failure_reason = %(failure_reason)s,
+                updated_at = NOW()
+            WHERE request_id = %(request_id)s
+            """,
+            row,
+        )
+
+
+def get_export_request(request_id: str) -> Optional[Dict]:
+    with db_cursor() as cur:
+        cur.execute(
+            f"SELECT * FROM {DB_SCHEMA}.export_requests WHERE request_id=%s",
+            (request_id,),
+        )
+        return cur.fetchone()
+
+
+def get_export_request_by_key(idempotency_key: str) -> Optional[Dict]:
+    with db_cursor() as cur:
+        cur.execute(
+            f"SELECT * FROM {DB_SCHEMA}.export_requests WHERE idempotency_key=%s",
+            (idempotency_key,),
+        )
+        return cur.fetchone()
+
+
+def get_audit_event(event_id: str) -> Optional[Dict]:
+    with db_cursor() as cur:
+        cur.execute(
+            f"SELECT * FROM {DB_SCHEMA}.audit_events WHERE event_id=%s",
+            (event_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return None
+        row["payload"] = _to_json_dict(row.get("payload"), default={})
+        return row
+
+
+def list_audit_events_for_run(run_id: str) -> List[Dict]:
+    with db_cursor() as cur:
+        cur.execute(
+            f"""
+            SELECT * FROM {DB_SCHEMA}.audit_events
+            WHERE payload->>'acceptance_run_id' = %s
+            ORDER BY occurred_at
+            """,
+            (run_id,),
+        )
+        rows = list(cur.fetchall())
+        for row in rows:
+            row["payload"] = _to_json_dict(row.get("payload"), default={})
+        return rows
+
+
+def export_reconciliation_view(tenant_id: str, sandbox_id: Optional[str]) -> List[Dict]:
+    with db_cursor() as cur:
+        if sandbox_id:
+            cur.execute(
+                f"""
+                SELECT m.event_id, m.tenant_id, m.task_id, m.value, m.occurred_at,
+                       m.metadata->>'approval_ref' AS approval_ref,
+                       m.metadata->>'execution_receipt_id' AS execution_receipt_id,
+                       m.metadata->>'sandbox_id' AS sandbox_id
+                FROM {DB_SCHEMA}.metering_events m
+                WHERE m.tenant_id=%s
+                  AND m.event_type='result_export_ops'
+                  AND m.metadata->>'sandbox_id'=%s
+                ORDER BY m.occurred_at DESC
+                LIMIT 200
+                """,
+                (tenant_id, sandbox_id),
+            )
+        else:
+            cur.execute(
+                f"""
+                SELECT m.event_id, m.tenant_id, m.task_id, m.value, m.occurred_at,
+                       m.metadata->>'approval_ref' AS approval_ref,
+                       m.metadata->>'execution_receipt_id' AS execution_receipt_id,
+                       m.metadata->>'sandbox_id' AS sandbox_id
+                FROM {DB_SCHEMA}.metering_events m
+                WHERE m.tenant_id=%s
+                  AND m.event_type='result_export_ops'
+                ORDER BY m.occurred_at DESC
+                LIMIT 200
+                """,
+                (tenant_id,),
+            )
+        return list(cur.fetchall())
+
+
+def _to_json_dict(value: object, default: Dict) -> Dict:
+    if value is None:
+        return default
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            return default
+    return default
+
+
+def _to_json_list(value: object) -> List:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            if isinstance(parsed, list):
+                return parsed
+        except json.JSONDecodeError:
+            return []
+    return []

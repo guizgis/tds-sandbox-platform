@@ -2,6 +2,15 @@
 // Intended for Playwright/Jest DOM runner in CI.
 
 describe('governance critical workflows', () => {
+  it('fullflow acceptance workspace can complete create->onboard->develop->export loop', () => {
+    // 1) Navigate /governance/acceptance
+    // 2) Click "创建验收实例" and confirm stage "环境创建" is succeeded
+    // 3) Click "执行预检" and "执行绑定"
+    // 4) Click "完成开发阶段"
+    // 5) Click "提交导出申请" -> "审批导出申请" -> "执行导出"
+    // 6) Assert Gate status is ready and ActionResultPanel contains audit link
+  });
+
   it('policy simulation approval path shows result feedback and audit link', () => {
     // 1) Navigate /governance/policy
     // 2) Trigger create simulation
