@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notebook-user
+  namespace: tds-sandbox-dev
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notebook-user
+  namespace: tds-sandbox-run
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: notebook-user-role
+  namespace: tds-sandbox-dev
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "persistentvolumeclaims", "events"]
+    verbs: ["get", "list", "watch", "create", "delete", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: notebook-user-binding
+  namespace: tds-sandbox-dev
+subjects:
+  - kind: ServiceAccount
+    name: notebook-user
+    namespace: tds-sandbox-dev
+roleRef:
+  kind: Role
+  name: notebook-user-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: notebook-user-role
+  namespace: tds-sandbox-run
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "persistentvolumeclaims", "events"]
+    verbs: ["get", "list", "watch", "create", "delete", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: notebook-user-binding
+  namespace: tds-sandbox-run
+subjects:
+  - kind: ServiceAccount
+    name: notebook-user
+    namespace: tds-sandbox-run
+roleRef:
+  kind: Role
+  name: notebook-user-role
+  apiGroup: rbac.authorization.k8s.io

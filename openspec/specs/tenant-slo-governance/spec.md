@@ -1,5 +1,7 @@
-## MODIFIED Requirements
+## Purpose
+Define requirements for tenant slo governance.
 
+## Requirements
 ### Requirement: SLO 违约判定必须定义统计窗口
 系统 MUST 支持至少 5 分钟、1 小时、24 小时三个统计窗口，并允许按租户配置连续违约次数阈值；默认连续违约阈值 SHALL 为 3。
 

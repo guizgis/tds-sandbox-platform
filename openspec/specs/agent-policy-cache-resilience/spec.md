@@ -1,5 +1,7 @@
-## MODIFIED Requirements
+## Purpose
+Define requirements for agent policy cache resilience.
 
+## Requirements
 ### Requirement: 控制平面不可达时必须进入受限降级模式
 系统 MUST 在控制平面不可达时启用受限降级模式，仅允许低风险、已授权类型任务继续执行，高风险任务 MUST 被拒绝。
 

@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
+Define requirements for sandbox egress control.
 
+## Requirements
 ### Requirement: Default-Deny Egress With Proxy Allowlist
 系统 MUST 在每个沙箱命名空间强制默认拒绝的出站策略，且仅允许访问 DNS 与 egress proxy 服务。
 

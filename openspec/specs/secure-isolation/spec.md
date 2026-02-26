@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
+Define requirements for secure isolation.
 
+## Requirements
 ### Requirement: Kernel-level Container Isolation
 系统 MUST 根据沙箱类型选择强隔离运行时：DEV 使用 gVisor，RUN 使用 Kata Containers，并在 Pod 规范中显式设置 `runtimeClassName`。
 

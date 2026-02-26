@@ -1,3 +1,5 @@
+# DEPRECATED: use `k8s/base/network/network-policy-default.template.yaml` instead.
+# Kept for backward compatibility only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

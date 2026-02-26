@@ -1,0 +1,31 @@
+{
+  "run_id": "72ade088-8b3e-4b58-8974-f6e129a3a424",
+  "tenant_id": "tenant-a",
+  "sandbox_id": "sb-41d292ae",
+  "status": "running",
+  "gate_status": "blocked",
+  "stages": {
+    "environment_ready": {
+      "state": "succeeded",
+      "failure_reason": null
+    },
+    "data_onboarded": {
+      "state": "pending",
+      "failure_reason": null
+    },
+    "development_completed": {
+      "state": "pending",
+      "failure_reason": null
+    },
+    "export_completed": {
+      "state": "pending",
+      "failure_reason": null
+    }
+  },
+  "criteria_unmet": [
+    "data_onboarded",
+    "development_completed",
+    "export_completed"
+  ],
+  "created_at": "2026-02-23T01:04:21.771643Z"
+}

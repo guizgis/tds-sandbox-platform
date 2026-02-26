@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sandbox-pod-template
+  namespace: tds-system
+data:
+  template.yaml: |
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      labels:
+        tds.io/component: sandbox
+    spec:
+      serviceAccountName: notebook-user
+      automountServiceAccountToken: false
+      runtimeClassName: gvisor
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 100
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: workspace
+          image: registry.example.com/tds/notebook-dev@sha256:REPLACE_DEV_DIGEST
+          imagePullPolicy: IfNotPresent
+          command: ["jupyter-lab", "--LabApp.token=", "--LabApp.password="]
+          ports:
+            - containerPort: 8888
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "8Gi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: HTTP_PROXY
+              value: http://egress-proxy.tds-system.svc.cluster.local:3128
+            - name: HTTPS_PROXY
+              value: http://egress-proxy.tds-system.svc.cluster.local:3128
+            - name: NO_PROXY
+              value: .svc,.cluster.local,localhost,127.0.0.1
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: sandbox-workspace-pvc
+        - name: tmp
+          emptyDir: {}

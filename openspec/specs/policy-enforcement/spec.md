@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
+Define requirements for policy enforcement.
 
+## Requirements
 ### Requirement: Policy Decision Point (PDP)
 系统 MUST 通过集中式 PDP 评估沙箱请求，并使用一致的输入结构（至少包含 tenant_id、sandbox_id、dataset_tier、algorithm_hash、sandbox_type）。
 

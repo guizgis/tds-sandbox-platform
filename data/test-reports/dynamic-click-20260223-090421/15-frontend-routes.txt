@@ -1,0 +1,7 @@
+/ 200
+/sandboxes 200
+/sandboxes/new 200
+/governance/overview 200
+/governance/acceptance 200
+/audit/logs 200
+/audit/results 200

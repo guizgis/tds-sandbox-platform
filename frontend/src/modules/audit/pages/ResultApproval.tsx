@@ -1,110 +1,116 @@
-import React, { useState } from 'react';
-import { Table, Tag, Button, Space, Drawer, Descriptions, Divider, Badge, message } from 'antd';
+import React, { useMemo, useState } from 'react';
+import { Badge, Button, Descriptions, Divider, Drawer, Space, Table, message } from 'antd';
 import { CheckCircleOutlined, CloseCircleOutlined, EyeOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { governanceApi } from '../../governance/api/governanceApi';
 
-interface ResultSubmission {
-  key: string;
-  sandboxId: string;
-  resultPath: string;
-  submittedAt: string;
-  scanStatus: '通过' | '违规' | '扫描中';
-  status: '待审批' | '已准出' | '已驳回';
-  piiViolations: number;
-}
-
-const mockSubmissions: ResultSubmission[] = [
-  {
-    key: '1',
-    sandboxId: 'sb-run-101',
-    resultPath: '/data/output/monthly_summary.csv',
-    submittedAt: '2023-10-27 15:30:12',
-    scanStatus: '通过',
-    status: '待审批',
-    piiViolations: 0,
-  },
-  {
-    key: '2',
-    sandboxId: 'sb-dev-054',
-    resultPath: '/data/output/model_weights.bin',
-    submittedAt: '2023-10-27 16:15:00',
-    scanStatus: '违规',
-    status: '已驳回',
-    piiViolations: 4,
-  },
-  {
-    key: '3',
-    sandboxId: 'sb-run-205',
-    resultPath: '/data/output/prediction_results.json',
-    submittedAt: '2023-10-27 16:45:22',
-    scanStatus: '扫描中',
-    status: '待审批',
-    piiViolations: 0,
-  },
-];
+type ExportRequest = {
+  request_id: string;
+  run_id: string;
+  sandbox_id: string;
+  tenant_id: string;
+  status: string;
+  created_at: string;
+  approval_ref?: string;
+  execution_receipt_id?: string;
+  rejection_reason?: string;
+};
 
 const ResultApproval: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const sandboxIdFilter = searchParams.get('sandbox_id') ?? '';
   const [drawerVisible, setDrawerVisible] = useState(false);
-  const [selectedResult, setSelectedResult] = useState<ResultSubmission | null>(null);
+  const [selected, setSelected] = useState<ExportRequest | null>(null);
 
-  const handleApprove = (_id: string) => {
-    message.success('结果审批通过，系统正在植入不可见水印并进行签名...');
+  const query = useQuery({
+    queryKey: ['export-requests-live'],
+    queryFn: () => governanceApi.listExportRequests(),
+  });
+
+  const rows = useMemo(() => {
+    const data = (query.data ?? []) as ExportRequest[];
+    if (!sandboxIdFilter) return data;
+    return data.filter((item) => item.sandbox_id === sandboxIdFilter);
+  }, [query.data, sandboxIdFilter]);
+
+  const handleApprove = async (req: ExportRequest) => {
+    const approved = await governanceApi.approveExportRequest(req.request_id, {
+      tenant_id: req.tenant_id,
+      sandbox_id: req.sandbox_id,
+      policy_version: 'v1',
+      input_hash: 'hash-live',
+      approval_ref: `APR-${Date.now()}`,
+    });
+    await governanceApi.executeExport({
+      request_id: req.request_id,
+      policy_version: 'v1',
+      input_hash: 'hash-live',
+    });
+    message.success(`已批准并执行导出，审计事件: ${approved.audit_event_id}`);
     setDrawerVisible(false);
+    await query.refetch();
   };
 
-  const columns: ColumnsType<ResultSubmission> = [
+  const handleReject = async (req: ExportRequest) => {
+    const rejected = await governanceApi.rejectExportRequest(req.request_id, {
+      tenant_id: req.tenant_id,
+      sandbox_id: req.sandbox_id,
+      policy_version: 'v1',
+      input_hash: 'hash-live',
+      reason: 'manual policy review rejection',
+    });
+    message.warning(`导出已驳回，审计事件: ${rejected.audit_event_id}`);
+    setDrawerVisible(false);
+    await query.refetch();
+  };
+
+  const columns: ColumnsType<ExportRequest> = [
     {
-      title: '所属沙箱 ID',
-      dataIndex: 'sandboxId',
-      key: 'sandboxId',
+      title: '请求 ID',
+      dataIndex: 'request_id',
+      key: 'request_id',
       render: (text) => <span className="font-semibold text-slate-700">{text}</span>,
     },
     {
-      title: '结果路径',
-      dataIndex: 'resultPath',
-      key: 'resultPath',
-      ellipsis: true,
+      title: 'Run ID',
+      dataIndex: 'run_id',
+      key: 'run_id',
       className: 'text-gray-500',
     },
     {
-      title: '合规扫描',
-      dataIndex: 'scanStatus',
-      key: 'scanStatus',
-      render: (status, record) => (
-        <Space direction="vertical" size={0}>
-          <Tag color={status === '通过' ? 'success' : status === '违规' ? 'error' : 'processing'}>
-            {status}
-          </Tag>
-          {status === '违规' && <span className="text-[10px] text-red-500">检测到 {record.piiViolations} 处敏感字段</span>}
-        </Space>
-      ),
+      title: '沙箱 ID',
+      dataIndex: 'sandbox_id',
+      key: 'sandbox_id',
     },
     {
       title: '审批状态',
       dataIndex: 'status',
       key: 'status',
-      render: (status) => (
-        <Badge status={status === '已准出' ? 'success' : status === '已驳回' ? 'error' : 'processing'} text={status} />
-      ),
+      render: (status) => {
+        const color = status === 'completed' ? 'success' : status === 'rejected' ? 'error' : status === 'approved' ? 'processing' : 'default';
+        return <Badge status={color} text={status} />;
+      },
     },
     {
       title: '提交时间',
-      dataIndex: 'submittedAt',
-      key: 'submittedAt',
+      dataIndex: 'created_at',
+      key: 'created_at',
     },
     {
       title: '操作',
       key: 'action',
       render: (_, record) => (
         <Space>
-          <Button 
-             type="link" 
-             size="small" 
-             icon={<EyeOutlined />}
-             onClick={() => {
-               setSelectedResult(record);
-               setDrawerVisible(true);
-             }}
+          <Button
+            type="link"
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={() => {
+              setSelected(record);
+              setDrawerVisible(true);
+            }}
           >
             详情审核
           </Button>
@@ -122,11 +128,7 @@ const ResultApproval: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-1">
-        <Table 
-           columns={columns} 
-           dataSource={mockSubmissions} 
-           pagination={{ pageSize: 10 }}
-        />
+        <Table rowKey="request_id" columns={columns} dataSource={rows} loading={query.isLoading} pagination={{ pageSize: 10 }} />
       </div>
 
       <Drawer
@@ -135,49 +137,46 @@ const ResultApproval: React.FC = () => {
         onClose={() => setDrawerVisible(false)}
         open={drawerVisible}
         extra={
-          <Space>
-            <Button onClick={() => setDrawerVisible(false)}>取消</Button>
-            <Button danger onClick={() => setDrawerVisible(false)} icon={<CloseCircleOutlined />}>驳回申请</Button>
-            <Button type="primary" onClick={() => handleApprove('1')} icon={<CheckCircleOutlined />}>批准准出并加注水印</Button>
-          </Space>
+          selected ? (
+            <Space>
+              <Button onClick={() => setDrawerVisible(false)}>取消</Button>
+              <Button danger onClick={() => void handleReject(selected)} icon={<CloseCircleOutlined />}>驳回申请</Button>
+              <Button type="primary" onClick={() => void handleApprove(selected)} icon={<CheckCircleOutlined />}>批准准出并执行</Button>
+            </Space>
+          ) : null
         }
       >
-        {selectedResult && (
+        {selected ? (
           <div className="space-y-6">
             <Descriptions title="基本信息" bordered column={1} size="small">
-              <Descriptions.Item label="沙箱 ID">{selectedResult.sandboxId}</Descriptions.Item>
-              <Descriptions.Item label="结果物理路径">{selectedResult.resultPath}</Descriptions.Item>
-              <Descriptions.Item label="提交时间">{selectedResult.submittedAt}</Descriptions.Item>
+              <Descriptions.Item label="请求 ID">{selected.request_id}</Descriptions.Item>
+              <Descriptions.Item label="Run ID">{selected.run_id}</Descriptions.Item>
+              <Descriptions.Item label="沙箱 ID">{selected.sandbox_id}</Descriptions.Item>
+              <Descriptions.Item label="租户">{selected.tenant_id}</Descriptions.Item>
+              <Descriptions.Item label="状态">{selected.status}</Descriptions.Item>
+              <Descriptions.Item label="审批单号">{selected.approval_ref || '-'}</Descriptions.Item>
+              <Descriptions.Item label="执行回执">{selected.execution_receipt_id || '-'}</Descriptions.Item>
             </Descriptions>
 
             <Divider>自动合规扫描报告</Divider>
-            <div className={`p-4 rounded border ${selectedResult.scanStatus === '通过' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
-               <div className="font-bold flex items-center gap-2 mb-2">
-                 {selectedResult.scanStatus === '通过' ? <CheckCircleOutlined className="text-green-500" /> : <CloseCircleOutlined className="text-red-500" />}
-                 PII 检测结果: {selectedResult.scanStatus}
-               </div>
-               <ul className="text-sm list-disc pl-5">
-                 {selectedResult.scanStatus === '通过' ? (
-                   <li>在前 1000 行采样中未发现敏感标识符。</li>
-                 ) : (
-                   <li className="text-red-600 font-medium">在 'user_phone' 列中发现 {selectedResult.piiViolations} 处手机号。</li>
-                 )}
-                 <li>信息熵检测：正常 (符合聚合特征)。</li>
-                 <li>差分隐私校验：已应用 (Epsilon=0.8)。</li>
-               </ul>
+            <div className="p-4 rounded border bg-green-50 border-green-200">
+              <div className="font-bold flex items-center gap-2 mb-2">
+                <CheckCircleOutlined className="text-green-500" />
+                实时策略检查: {selected.status === 'rejected' ? '未通过' : '可继续'}
+              </div>
+              <ul className="text-sm list-disc pl-5">
+                <li>导出请求已关联 run_id、sandbox_id。</li>
+                <li>审批与执行动作将写入审计链。</li>
+                <li>执行完成后返回 execution receipt。</li>
+              </ul>
             </div>
 
             <Divider>安全义务强制执行</Divider>
             <div className="bg-blue-50 border border-blue-200 p-4 rounded text-sm text-blue-700">
-               审批通过后，系统将自动执行：
-               <ul className="list-disc pl-5 mt-2">
-                 <li>植入不可见数字水印 (零宽字符编码)。</li>
-                 <li>对执行证明 (ExecutionProof) 进行 RSA-PSS 数字签名。</li>
-                 <li>使用接收方公钥对文件进行加密。</li>
-               </ul>
+              批准后将触发：导出审计事件写入、执行回执生成、全流程 run 状态闭环更新。
             </div>
           </div>
-        )}
+        ) : null}
       </Drawer>
     </div>
   );

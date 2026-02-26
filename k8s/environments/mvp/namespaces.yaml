@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tds-sandbox-dev
+  labels:
+    tds.io/sandbox-scope: dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tds-sandbox-run
+  labels:
+    tds.io/sandbox-scope: run
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tds-jupyter
+  labels:
+    tds.io/component: notebook

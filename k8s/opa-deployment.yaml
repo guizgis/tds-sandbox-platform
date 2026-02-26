@@ -1,3 +1,5 @@
+# DEPRECATED: use `k8s/addons/security/opa-deployment.yaml` instead.
+# Kept for backward compatibility only.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

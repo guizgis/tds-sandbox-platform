@@ -1,101 +1,81 @@
-import React from 'react';
-import { Table, Tag, Input, Select, DatePicker, Space, Card, Typography, Button } from 'antd';
-import { SearchOutlined, HistoryOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import { Button, Card, DatePicker, Input, Select, Space, Table, Tag, Typography } from 'antd';
+import { HistoryOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { governanceApi } from '../../governance/api/governanceApi';
 
 const { RangePicker } = DatePicker;
 const { Text } = Typography;
 
-interface AuditEvent {
-  key: string;
-  timestamp: string;
-  sandboxId: string;
-  actor: string;
-  event: string;
-  level: 'INFO' | 'WARN' | 'ERROR';
-  details: string;
-}
-
-const mockAuditData: AuditEvent[] = [
-  {
-    key: '1',
-    timestamp: '2023-10-27 12:45:01',
-    sandboxId: 'sb-dev-001',
-    actor: 'alice@company.com',
-    event: '数据访问',
-    level: 'INFO',
-    details: '访问了 Tier 2 脱敏数据集: 用户行为分析_2023',
-  },
-  {
-    key: '2',
-    timestamp: '2023-10-27 12:50:33',
-    sandboxId: 'sb-run-992',
-    actor: '系统拦截器',
-    event: '策略违规',
-    level: 'ERROR',
-    details: '尝试非法连接外部公网 IP，已被 PEP 强制拦截并熔断',
-  },
-  {
-    key: '3',
-    timestamp: '2023-10-27 13:00:12',
-    sandboxId: 'sb-dev-001',
-    actor: 'alice@company.com',
-    event: '结果提交',
-    level: 'INFO',
-    details: '提交了计算结果进行合规审核: /data/output/monthly_report.csv',
-  },
-];
+type AuditEventRow = {
+  event_id: string;
+  occurred_at: string;
+  sandbox_id: string;
+  tenant_id: string;
+  run_id: string;
+  event_type: string;
+  policy_version: string;
+};
 
 const AuditLog: React.FC = () => {
-  const columns: ColumnsType<AuditEvent> = [
+  const [searchParams] = useSearchParams();
+  const [tenantId, setTenantId] = useState(searchParams.get('tenant_id') ?? '');
+  const [sandboxId, setSandboxId] = useState(searchParams.get('sandbox_id') ?? '');
+  const [runId, setRunId] = useState(searchParams.get('run_id') ?? '');
+  const [eventType, setEventType] = useState('');
+  const [eventId, setEventId] = useState(searchParams.get('event_id') ?? '');
+
+  const query = useQuery({
+    queryKey: ['audit-events', tenantId, sandboxId, runId, eventId],
+    queryFn: () =>
+      governanceApi.listAuditEvents({
+        tenant_id: tenantId || undefined,
+        sandbox_id: sandboxId || undefined,
+        run_id: runId || undefined,
+        event_id: eventId || undefined,
+      }),
+  });
+
+  const rows = ((query.data ?? []) as AuditEventRow[]).filter((row) => (!eventType ? true : row.event_type === eventType));
+
+  const columns: ColumnsType<AuditEventRow> = [
     {
       title: '发生时间',
-      dataIndex: 'timestamp',
-      key: 'timestamp',
-      width: 180,
+      dataIndex: 'occurred_at',
+      key: 'occurred_at',
+      width: 220,
       render: (text) => <Text code className="text-[12px]">{text}</Text>,
     },
     {
+      title: '事件 ID',
+      dataIndex: 'event_id',
+      key: 'event_id',
+      render: (text) => <Text copyable>{text}</Text>,
+    },
+    {
       title: '沙箱 ID',
-      dataIndex: 'sandboxId',
-      key: 'sandboxId',
+      dataIndex: 'sandbox_id',
+      key: 'sandbox_id',
       render: (text) => <Text strong>{text}</Text>,
     },
     {
+      title: 'Run ID',
+      dataIndex: 'run_id',
+      key: 'run_id',
+    },
+    {
       title: '事件类型',
-      dataIndex: 'event',
-      key: 'event',
-      render: (event) => {
-        const colors: Record<string, string> = {
-          '数据访问': 'blue',
-          '策略违规': 'red',
-          '结果提交': 'green',
-          '沙箱启动': 'cyan',
-        };
-        return <Tag color={colors[event] || 'default'}>{event}</Tag>;
-      },
+      dataIndex: 'event_type',
+      key: 'event_type',
+      render: (event) => <Tag color="blue">{event}</Tag>,
     },
     {
-      title: '操作主体',
-      dataIndex: 'actor',
-      key: 'actor',
-    },
-    {
-      title: '日志级别',
-      dataIndex: 'level',
-      key: 'level',
-      render: (level) => (
-        <Tag color={level === 'ERROR' ? 'error' : level === 'WARN' ? 'warning' : 'success'}>
-          {level}
-        </Tag>
-      ),
-    },
-    {
-      title: '详细描述',
-      dataIndex: 'details',
-      key: 'details',
-      ellipsis: true,
-      className: 'text-gray-500 italic',
+      title: '策略版本',
+      dataIndex: 'policy_version',
+      key: 'policy_version',
+      render: (v) => <Tag>{v || '-'}</Tag>,
     },
   ];
 
@@ -110,36 +90,55 @@ const AuditLog: React.FC = () => {
       <Card className="shadow-sm border-gray-100 mb-4" size="small">
         <div className="flex flex-wrap gap-4 items-end">
           <div className="flex flex-col gap-1">
-            <span className="text-[12px] text-gray-400">搜索沙箱或操作人</span>
-            <Input prefix={<SearchOutlined />} placeholder="输入 ID 或 邮箱" className="w-64" />
+            <span className="text-[12px] text-gray-400">租户</span>
+            <Input prefix={<SearchOutlined />} placeholder="tenant_id" className="w-48" value={tenantId} onChange={(e) => setTenantId(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[12px] text-gray-400">沙箱</span>
+            <Input placeholder="sandbox_id" className="w-56" value={sandboxId} onChange={(e) => setSandboxId(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[12px] text-gray-400">Run</span>
+            <Input placeholder="run_id" className="w-56" value={runId} onChange={(e) => setRunId(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[12px] text-gray-400">事件 ID</span>
+            <Input placeholder="event_id" className="w-56" value={eventId} onChange={(e) => setEventId(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-[12px] text-gray-400">事件类型</span>
-            <Select placeholder="选择类型" className="w-48">
-              <Select.Option value="DATA_ACCESS">数据访问</Select.Option>
-              <Select.Option value="POLICY_VIOLATION">策略违规</Select.Option>
-              <Select.Option value="RESULT_SUBMITTED">结果提交</Select.Option>
+            <Select allowClear placeholder="选择类型" className="w-56" value={eventType || undefined} onChange={(v) => setEventType(v || '')}>
+              <Select.Option value="onboarding-precheck">onboarding-precheck</Select.Option>
+              <Select.Option value="onboarding-bind">onboarding-bind</Select.Option>
+              <Select.Option value="development-complete">development-complete</Select.Option>
+              <Select.Option value="export-requested">export-requested</Select.Option>
+              <Select.Option value="export-approved">export-approved</Select.Option>
+              <Select.Option value="export-executed">export-executed</Select.Option>
             </Select>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-[12px] text-gray-400">起止时间</span>
-            <RangePicker />
+            <RangePicker disabled />
           </div>
           <Space>
-             <Button type="primary">执行查询</Button>
-             <Button>重置</Button>
+            <Button type="primary" onClick={() => void query.refetch()}>执行查询</Button>
+            <Button
+              onClick={() => {
+                setTenantId('');
+                setSandboxId('');
+                setRunId('');
+                setEventId('');
+                setEventType('');
+              }}
+            >
+              重置
+            </Button>
           </Space>
         </div>
       </Card>
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-1">
-        <Table 
-          columns={columns} 
-          dataSource={mockAuditData} 
-          pagination={{ pageSize: 15 }} 
-          size="small"
-          rowClassName="hover:bg-slate-50"
-        />
+        <Table rowKey="event_id" columns={columns} dataSource={rows} loading={query.isLoading} pagination={{ pageSize: 15 }} size="small" rowClassName="hover:bg-slate-50" />
       </div>
     </div>
   );

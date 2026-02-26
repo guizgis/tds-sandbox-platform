@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
+Define requirements for result governance.
 
+## Requirements
 ### Requirement: Automated Result Scanning
 The system SHALL automatically scan submitted results for sensitive information (e.g., PII, raw identifiers) before they can be exported.
 

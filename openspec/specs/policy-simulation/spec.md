@@ -1,5 +1,7 @@
-## MODIFIED Requirements
+## Purpose
+Define requirements for policy simulation.
 
+## Requirements
 ### Requirement: 策略必须先通过仿真再允许生效
 系统 MUST 支持策略版本的仿真生命周期，策略在未通过仿真审批前 SHALL NOT 进入强制执行状态。
 

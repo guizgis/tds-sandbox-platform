@@ -107,6 +107,11 @@ export async function getAcceptanceRun(runId: string) {
   return data;
 }
 
+export async function listAcceptanceRuns(params?: { tenant_id?: string; sandbox_id?: string }) {
+  const { data } = await cpApi.get('/v1/acceptance/runs', { params: params ?? {} });
+  return data;
+}
+
 export async function onboardingPrecheck(payload: Record<string, unknown>) {
   const { data } = await cpApi.post('/v1/onboarding/precheck', payload);
   return data;
@@ -144,6 +149,66 @@ export async function retryExport(requestId: string, payload: Record<string, unk
 
 export async function getAuditChain(runId: string) {
   const { data } = await cpApi.get('/v1/audit/chain', { params: { run_id: runId } });
+  return data;
+}
+
+export async function listSandboxes(tenantId?: string) {
+  const { data } = await cpApi.get('/v1/sandboxes', { params: tenantId ? { tenant_id: tenantId } : {} });
+  return data;
+}
+
+export async function createSandbox(payload: Record<string, unknown>) {
+  const { data } = await cpApi.post('/v1/sandboxes', payload);
+  return data;
+}
+
+export async function getSandbox(sandboxId: string) {
+  const { data } = await cpApi.get(`/v1/sandboxes/${sandboxId}`);
+  return data;
+}
+
+export async function adjustSandboxTtl(sandboxId: string, payload: { ttl_hours?: number; delta_hours?: number }) {
+  const { data } = await cpApi.patch(`/v1/sandboxes/${sandboxId}/ttl`, payload);
+  return data;
+}
+
+export async function getSandboxDataAccess(sandboxId: string) {
+  const { data } = await cpApi.get(`/v1/sandboxes/${sandboxId}/data-access`);
+  return data;
+}
+
+export async function terminateSandbox(sandboxId: string) {
+  const { data } = await cpApi.post(`/v1/sandboxes/${sandboxId}/terminate`);
+  return data;
+}
+
+export async function listDatasets(tenantId?: string) {
+  const { data } = await cpApi.get('/v1/datasets', { params: tenantId ? { tenant_id: tenantId } : {} });
+  return data;
+}
+
+export async function listExportRequests(params?: { tenant_id?: string; status?: string }) {
+  const { data } = await cpApi.get('/v1/exports/requests', { params: params ?? {} });
+  return data;
+}
+
+export async function rejectExportRequest(requestId: string, payload: Record<string, unknown>) {
+  const { data } = await cpApi.post(`/v1/exports/requests/${requestId}/reject`, payload);
+  return data;
+}
+
+export async function listAuditEvents(params?: {
+  tenant_id?: string;
+  sandbox_id?: string;
+  run_id?: string;
+  event_id?: string;
+}) {
+  const { data } = await cpApi.get('/v1/audit/events', { params: params ?? {} });
+  return data;
+}
+
+export async function getAcceptanceSummary(params?: { tenant_id?: string; sandbox_id?: string }) {
+  const { data } = await cpApi.get('/v1/acceptance/summary', { params: params ?? {} });
   return data;
 }
 

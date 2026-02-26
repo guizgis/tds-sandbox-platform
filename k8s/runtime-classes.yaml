@@ -1,3 +1,5 @@
+# DEPRECATED: use `k8s/base/runtime/runtime-classes.yaml` instead.
+# Kept for backward compatibility only.
 apiVersion: node.k8s.io/v1
 kind: RuntimeClass
 metadata:

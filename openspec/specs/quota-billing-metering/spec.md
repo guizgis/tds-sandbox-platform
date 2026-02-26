@@ -1,5 +1,7 @@
-## MODIFIED Requirements
+## Purpose
+Define requirements for quota billing metering.
 
+## Requirements
 ### Requirement: 系统必须提供可对账的聚合视图
 系统 MUST 基于不可变事件流生成配额使用视图和账单明细视图，且支持按租户和时间窗口查询。
 

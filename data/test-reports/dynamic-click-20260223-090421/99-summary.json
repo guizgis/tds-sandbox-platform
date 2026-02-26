@@ -1,0 +1,28 @@
+{
+  "sandbox_id": "sb-41d292ae",
+  "run_id": "72ade088-8b3e-4b58-8974-f6e129a3a424",
+  "request_id": "exp-d7f96d72",
+  "detail_after": {
+    "current_stage": "export_completed",
+    "latest_gate_status": "ready",
+    "latest_export_status": "completed",
+    "latest_run_id": "72ade088-8b3e-4b58-8974-f6e129a3a424",
+    "ttl_hours": 10
+  },
+  "data_access": {
+    "candidates": 2,
+    "bindings_before": 0,
+    "bindings_after": 1,
+    "last_precheck_status": "passed"
+  },
+  "audit_event_count": 6,
+  "frontend_routes": [
+    "/ 200",
+    "/sandboxes 200",
+    "/sandboxes/new 200",
+    "/governance/overview 200",
+    "/governance/acceptance 200",
+    "/audit/logs 200",
+    "/audit/results 200"
+  ]
+}

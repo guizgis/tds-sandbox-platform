@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sandbox-janitor
+  namespace: tds-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sandbox-janitor
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sandbox-janitor
+subjects:
+  - kind: ServiceAccount
+    name: sandbox-janitor
+    namespace: tds-system
+roleRef:
+  kind: ClusterRole
+  name: sandbox-janitor
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sandbox-ttl-janitor
+  namespace: tds-system
+spec:
+  schedule: "*/15 * * * *"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: sandbox-janitor
+          restartPolicy: OnFailure
+          containers:
+            - name: janitor
+              image: bitnami/kubectl:1.30
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  NOW="$(date -u +%s)"
+                  for NS in tds-sandbox-dev tds-sandbox-run; do
+                    kubectl get pods -n "${NS}" -l 'tds.io/sandbox-id' \
+                      -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{" "}{.metadata.labels.tds\.io/expires-at}{"\n"}{end}' | \
+                    while read -r ns pod exp; do
+                      [ -z "$pod" ] && continue
+                      [ -z "$exp" ] && continue
+                      if [ "$exp" -le "$NOW" ]; then
+                        kubectl delete pod -n "$ns" "$pod" --ignore-not-found=true
+                      fi
+                    done
+                  done

@@ -1,0 +1,13 @@
+/ 200
+/sandboxes 200
+/sandboxes/new 200
+/governance/overview 200
+/governance/acceptance 200
+/governance/policy 200
+/governance/slo 200
+/governance/metering 200
+/governance/scheduler 200
+/governance/agent 200
+/governance/migration 200
+/audit 200
+/audit/results 200

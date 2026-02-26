@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
+Define requirements for secret management.
 
+## Requirements
 ### Requirement: Just-in-Time Secret Injection
 The system SHALL inject temporary, task-specific secrets into the sandbox environment at runtime without exposing raw credentials to the user.
 

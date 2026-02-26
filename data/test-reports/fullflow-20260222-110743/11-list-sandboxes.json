@@ -1,0 +1,1 @@
+[{"sandbox_id":"sb-4739e872","tenant_id":"tenant-a","name":"auto-fullflow","type":"DEV","status":"running","current_stage":"environment_ready","image":"tds/python","resource":"standard","ttl_hours":8,"created_at":"2026-02-22T03:07:52.502191Z"}]

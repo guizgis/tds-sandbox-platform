@@ -1,5 +1,6 @@
-## ADDED Requirements
-
+## Purpose
+Define immutable audit, lineage, and execution-proof requirements for sandbox lifecycle and result governance.
+## Requirements
 ### Requirement: Immutable Audit Logging
 系统 MUST 为关键操作提供审计入口并记录不可变审计事件（至少包含 policy decision、egress 访问、sandbox 生命周期状态变更）。
 
@@ -20,3 +21,18 @@ The system SHALL generate a structured, signed ExecutionProof for every complete
 #### Scenario: Proof verification
 - **WHEN** a third party verifies an ExecutionProof
 - **THEN** the signatures of the Data Provider and Sandbox Platform MUST be valid
+
+### Requirement: Audit Queries Must Support Lifecycle Correlation Keys
+Audit APIs SHALL support filtering by run_id and sandbox_id for end-to-end lifecycle trace retrieval.
+
+#### Scenario: Query by run_id
+- **WHEN** user queries audit trail with run_id
+- **THEN** API MUST return ordered stage events for that run across onboarding, development, and export
+
+### Requirement: Provenance Chain Must Include Export Outcome
+Provenance records MUST include final export outcome and receipt linkage.
+
+#### Scenario: Export completed
+- **WHEN** export execution is successful
+- **THEN** provenance lookup MUST include request_id, execution_receipt_id, and approver identity
+

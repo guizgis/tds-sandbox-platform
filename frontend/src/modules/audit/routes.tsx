@@ -6,6 +6,7 @@ export default function AuditRoutes() {
   return (
     <Routes>
       <Route path="/" element={<AuditLog />} />
+      <Route path="logs" element={<AuditLog />} />
       <Route path="results" element={<ResultApproval />} />
     </Routes>
   );

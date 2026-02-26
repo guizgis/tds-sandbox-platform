@@ -1,0 +1,99 @@
+proxy:
+  secretToken: "REPLACE_WITH_STRONG_RANDOM_TOKEN"
+
+hub:
+  config:
+    JupyterHub:
+      authenticator_class: generic-oauth
+    GenericOAuthenticator:
+      client_id: "REPLACE_OIDC_CLIENT_ID"
+      client_secret: "REPLACE_OIDC_CLIENT_SECRET"
+      oauth_callback_url: "https://notebook.example.com/hub/oauth_callback"
+      authorize_url: "https://sso.example.com/oauth2/authorize"
+      token_url: "https://sso.example.com/oauth2/token"
+      userdata_url: "https://sso.example.com/oauth2/userinfo"
+      username_key: preferred_username
+      scope:
+        - openid
+        - profile
+        - email
+    KubeSpawner:
+      start_timeout: 600
+      http_timeout: 120
+      default_url: /lab
+      service_account: notebook-user
+      storage_pvc_ensure: true
+      storage_capacity: 20Gi
+      storage_access_modes:
+        - ReadWriteOnce
+      extra_labels:
+        tds.io/component: notebook
+      extra_pod_config:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          fsGroup: 100
+          seccompProfile:
+            type: RuntimeDefault
+      extra_container_config:
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+      profile_list:
+        - display_name: "DEV Standard (2C8G)"
+          slug: dev-standard
+          default: true
+          kubespawner_override:
+            namespace: tds-sandbox-dev
+            image: quay.io/jupyterhub/k8s-singleuser-sample:4.3.2
+            cpu_guarantee: 0.5
+            cpu_limit: 2
+            mem_guarantee: 1G
+            mem_limit: 8G
+            extra_resource_limits: {}
+            environment:
+              SANDBOX_MODE: DEV
+              HTTP_PROXY: http://egress-proxy.tds-system.svc.cluster.local:3128
+              HTTPS_PROXY: http://egress-proxy.tds-system.svc.cluster.local:3128
+              NO_PROXY: ".svc,.cluster.local,localhost,127.0.0.1"
+        - display_name: "RUN Batch (4C16G)"
+          slug: run-batch
+          kubespawner_override:
+            namespace: tds-sandbox-run
+            image: quay.io/jupyterhub/k8s-singleuser-sample:4.3.2
+            cpu_guarantee: 1
+            cpu_limit: 4
+            mem_guarantee: 2G
+            mem_limit: 16G
+            environment:
+              SANDBOX_MODE: RUN
+              HTTP_PROXY: http://egress-proxy.tds-system.svc.cluster.local:3128
+              HTTPS_PROXY: http://egress-proxy.tds-system.svc.cluster.local:3128
+              NO_PROXY: ".svc,.cluster.local,localhost,127.0.0.1"
+
+singleuser:
+  networkPolicy:
+    enabled: false
+
+prePuller:
+  hook:
+    enabled: false
+  continuous:
+    enabled: false
+
+scheduling:
+  userScheduler:
+    enabled: false
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  hosts:
+    - notebook.example.com
+  tls:
+    - hosts:
+        - notebook.example.com
+      secretName: notebook-tls

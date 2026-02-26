@@ -1,0 +1,9 @@
+{
+  "health": "ok",
+  "run_id": "11fd0fca-e8e8-4f74-89d8-68c445cc5b71",
+  "run_gate_status": "ready",
+  "run_status": "succeeded",
+  "export_status": "completed",
+  "execution_receipt_id": "rcpt-0d7fe0f3",
+  "audit_event_count_for_run": 6
+}

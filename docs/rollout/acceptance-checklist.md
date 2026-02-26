@@ -14,6 +14,8 @@
 - [ ] sandbox namespaces have default-deny NetworkPolicy applied
 - [ ] sandbox pods run with correct RuntimeClass (DEV=gVisor, RUN=Kata)
 - [ ] egress traffic only allowed via egress proxy with allowlist
+- [ ] JupyterHub profile `DEV Standard`/`RUN Batch` can launch notebook pods in `tds-sandbox-dev`/`tds-sandbox-run`
+- [ ] sandbox pod label includes `tds.io/sandbox-id` + `tds.io/expires-at`, and TTL janitor can recycle expired pod
 
 ## Metering Consistency
 - [ ] required fields validation enforced on metering ingest

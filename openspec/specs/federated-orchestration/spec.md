@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
+Define requirements for federated orchestration.
 
+## Requirements
 ### Requirement: Federated Task Orchestration
 The system SHALL support the distribution of computation tasks to multiple local execution nodes without centralizing raw data.
 

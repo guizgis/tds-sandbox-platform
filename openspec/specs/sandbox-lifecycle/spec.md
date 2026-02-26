@@ -1,5 +1,7 @@
-## MODIFIED Requirements
+## Purpose
+Define requirements for sandbox lifecycle.
 
+## Requirements
 ### Requirement: Sandbox Lifecycle State Machine
 The system SHALL manage the complete lifecycle of a sandbox using a strictly defined state machine: PRE-FLIGHT → PROVISIONING → RUNNING → SUBMITTED → EXPORTING → TERMINATED.
 

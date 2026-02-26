@@ -3,6 +3,8 @@ package io.tds.controlplane;
 import io.tds.controlplane.model.AuditEventEntity;
 import io.tds.controlplane.model.MeteringEventEntity;
 import io.tds.controlplane.model.PolicySimulationEntity;
+import io.tds.controlplane.api.GovernanceController;
+import io.tds.controlplane.api.HealthController;
 import io.tds.controlplane.service.GovernanceService;
 import io.tds.controlplane.service.InitDbService;
 import io.tds.controlplane.service.MigrationGovernanceService;
@@ -23,7 +25,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest
+@WebMvcTest(controllers = {GovernanceController.class, HealthController.class})
 @Import(TestSecurityConfig.class)
 class GovernanceApiContractTest {
 

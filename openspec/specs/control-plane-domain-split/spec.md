@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
+Define requirements for control plane domain split.
 
+## Requirements
 ### Requirement: 控制平面必须按领域服务拆分职责
 系统 MUST 将控制平面拆分为编排、策略、审计和计量四个独立服务，并定义清晰的服务边界与接口契约。
 

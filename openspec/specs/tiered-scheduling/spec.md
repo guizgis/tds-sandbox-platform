@@ -1,5 +1,7 @@
-## MODIFIED Requirements
+## Purpose
+Define requirements for tiered scheduling.
 
+## Requirements
 ### Requirement: 预热池命中目标必须可度量
 系统 MUST 记录 warm pool 命中率与启动耗时，并支持租户级目标配置；默认 warm 命中任务的启动 P95 SHALL <= 30 秒。
 

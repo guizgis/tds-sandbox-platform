@@ -1,0 +1,6 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane
+- role: worker # 用于部署控制平面组件
+- role: worker # 用于模拟沙箱运行节点

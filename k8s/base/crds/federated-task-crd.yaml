@@ -1,0 +1,47 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: federatedtasks.tds.io
+spec:
+  group: tds.io
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                taskId: { type: string }
+                algorithmRef: 
+                  type: object
+                  properties:
+                    image: { type: string }
+                    hash: { type: string }
+                participants:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      orgId: { type: string }
+                      datasetId: { type: string }
+                      endpoint: { type: string } # Local Agent URL (optional)
+                aggregationMode: { type: string, enum: [CENTRAL, CHAIN, INDEPENDENT] }
+                ttlSeconds: { type: integer }
+            status:
+              type: object
+              properties:
+                phase: { type: string, enum: [PENDING, DISPATCHED, RUNNING, AGGREGATING, COMPLETED, FAILED] }
+                activeParticipants: { type: integer }
+                resultsReceived: { type: integer }
+                completionTime: { type: string, format: date-time }
+  scope: Namespaced
+  names:
+    plural: federatedtasks
+    singular: federatedtask
+    kind: FederatedTask
+    shortNames:
+    - ftask

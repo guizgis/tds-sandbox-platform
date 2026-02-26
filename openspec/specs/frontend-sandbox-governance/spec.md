@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
+Define requirements for frontend sandbox governance.
 
+## Requirements
 ### Requirement: Governance Information Architecture
 系统 MUST 提供统一治理信息架构，至少包含总览页与能力域页面（策略仿真、SLO、计量、调度、Agent 韧性、生命周期）。
 
