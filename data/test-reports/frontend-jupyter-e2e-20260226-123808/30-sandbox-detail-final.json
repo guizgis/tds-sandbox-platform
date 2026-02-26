@@ -1,0 +1,18 @@
+{
+  "sandbox_id": "sb-28113e76",
+  "tenant_id": "tenant-a",
+  "name": "jupyter-e2e-sandbox",
+  "type": "DEV",
+  "status": "running",
+  "current_stage": "export_completed",
+  "image": "tds/python-3.9-data-science:v2",
+  "resource": "standard",
+  "ttl_hours": 10,
+  "created_at": "2026-02-26T04:38:09.036700Z",
+  "latest_run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+  "latest_run_status": "succeeded",
+  "latest_gate_status": "ready",
+  "last_blocker": null,
+  "latest_export_status": "completed",
+  "updated_at": "2026-02-26T04:38:09.053150Z"
+}

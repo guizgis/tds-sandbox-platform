@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -128,6 +128,7 @@ const SandboxList: React.FC = () => {
   const [loadingModal, setLoadingModal] = useState(false);
   const [loadingPercent, setLoadingPercent] = useState(0);
   const [activeSb, setActiveSb] = useState('');
+  const openTimerRef = useRef<number | null>(null);
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailSandbox, setDetailSandbox] = useState<RuntimeSandbox | null>(null);
@@ -156,25 +157,54 @@ const SandboxList: React.FC = () => {
     }));
   }, [sandboxesQuery.data]);
 
+  const notebookBaseUrl =
+    import.meta.env.VITE_NOTEBOOK_BASE_URL ??
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://127.0.0.1:8088'
+      : 'https://notebook.sandbox.tds');
+
   const handleOpenNotebook = (name: string) => {
+    if (loadingModal) return; // Prevent double click
+    
     setActiveSb(name);
     setLoadingModal(true);
     setLoadingPercent(0);
 
-    const timer = setInterval(() => {
+    if (openTimerRef.current) clearInterval(openTimerRef.current);
+
+    const timer = window.setInterval(() => {
       setLoadingPercent((prev) => {
         if (prev >= 100) {
-          clearInterval(timer);
-          setTimeout(() => {
-            setLoadingModal(false);
-            window.open(`https://notebook.sandbox.tds/user/admin/${name}`, '_blank');
-          }, 500);
+          if (openTimerRef.current) {
+            clearInterval(openTimerRef.current);
+            openTimerRef.current = null;
+          }
           return 100;
         }
         return prev + 20;
       });
     }, 300);
+    openTimerRef.current = timer;
   };
+
+  useEffect(() => {
+    if (loadingPercent >= 100 && loadingModal) {
+      const openWindow = () => {
+        setLoadingModal(false);
+        const url = `${notebookBaseUrl}/user/admin/${encodeURIComponent(activeSb)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      };
+      
+      const timer = setTimeout(openWindow, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [loadingPercent, loadingModal, activeSb, notebookBaseUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current) clearInterval(openTimerRef.current);
+    };
+  }, []);
 
   const handleTerminate = async (record: RuntimeSandbox) => {
     Modal.confirm({
@@ -356,7 +386,13 @@ const SandboxList: React.FC = () => {
         return (
           <Space size="small">
             {record.type === 'DEV' && record.status === 'running' ? (
-              <Button type="primary" size="small" icon={<DesktopOutlined />} onClick={() => handleOpenNotebook(record.name)}>
+              <Button
+                type="primary"
+                size="small"
+                icon={<DesktopOutlined />}
+                loading={loadingModal && activeSb === record.name}
+                onClick={() => handleOpenNotebook(record.name)}
+              >
                 进入 Notebook
               </Button>
             ) : null}

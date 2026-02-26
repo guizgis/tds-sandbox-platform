@@ -1,0 +1,110 @@
+[
+  {
+    "event_id": "f4d6e668-2046-40e0-b451-fd5fa3e7c7d5",
+    "tenant_id": "tenant-a",
+    "sandbox_id": "sb-28113e76",
+    "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+    "dataset_id": null,
+    "event_type": "export-executed",
+    "occurred_at": "2026-02-26T04:38:09.341671Z",
+    "policy_version": "v1",
+    "input_hash": "hash-jupyter-e2e",
+    "payload": {
+      "request_id": "exp-51824d48",
+      "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+      "tenant_id": "tenant-a",
+      "sandbox_id": "sb-28113e76",
+      "status": "completed",
+      "idempotency_key": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff-export",
+      "created_at": "2026-02-26T04:38:09.324Z",
+      "approval_ref": "APR-20260226-123808",
+      "approved_at": "2026-02-26T04:38:09.332212Z",
+      "execution_receipt_id": "rcpt-0bc82a18",
+      "executed_at": "2026-02-26T04:38:09.341636Z"
+    }
+  },
+  {
+    "event_id": "4d492cc0-de3b-4ec3-a5a1-8e03adf649aa",
+    "tenant_id": "tenant-a",
+    "sandbox_id": "sb-28113e76",
+    "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+    "dataset_id": null,
+    "event_type": "export-approved",
+    "occurred_at": "2026-02-26T04:38:09.332236Z",
+    "policy_version": "v1",
+    "input_hash": "hash-jupyter-e2e",
+    "payload": {
+      "request_id": "exp-51824d48",
+      "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+      "tenant_id": "tenant-a",
+      "sandbox_id": "sb-28113e76",
+      "status": "completed",
+      "idempotency_key": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff-export",
+      "created_at": "2026-02-26T04:38:09.324Z",
+      "approval_ref": "APR-20260226-123808",
+      "approved_at": "2026-02-26T04:38:09.332212Z",
+      "execution_receipt_id": "rcpt-0bc82a18",
+      "executed_at": "2026-02-26T04:38:09.341636Z"
+    }
+  },
+  {
+    "event_id": "6e89ade0-3d5e-4067-8fbf-242a6fde9ffa",
+    "tenant_id": "tenant-a",
+    "sandbox_id": "sb-28113e76",
+    "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+    "dataset_id": null,
+    "event_type": "export-requested",
+    "occurred_at": "2026-02-26T04:38:09.324022Z",
+    "policy_version": "v1",
+    "input_hash": "hash-jupyter-e2e",
+    "payload": {
+      "request_id": "exp-51824d48",
+      "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+      "tenant_id": "tenant-a",
+      "sandbox_id": "sb-28113e76",
+      "status": "completed",
+      "idempotency_key": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff-export",
+      "created_at": "2026-02-26T04:38:09.324Z",
+      "approval_ref": "APR-20260226-123808",
+      "approved_at": "2026-02-26T04:38:09.332212Z",
+      "execution_receipt_id": "rcpt-0bc82a18",
+      "executed_at": "2026-02-26T04:38:09.341636Z"
+    }
+  },
+  {
+    "event_id": "c7bd512c-cfe8-4096-b3bb-eefba2da57e3",
+    "tenant_id": "tenant-a",
+    "sandbox_id": "sb-28113e76",
+    "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+    "dataset_id": null,
+    "event_type": "development-complete",
+    "occurred_at": "2026-02-26T04:38:09.315343Z",
+    "policy_version": "v1",
+    "input_hash": "hash-jupyter-e2e",
+    "payload": {}
+  },
+  {
+    "event_id": "700cecba-d3dd-4dbf-af07-da119e81101a",
+    "tenant_id": "tenant-a",
+    "sandbox_id": "sb-28113e76",
+    "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+    "dataset_id": "dataset-1",
+    "event_type": "onboarding-bind",
+    "occurred_at": "2026-02-26T04:38:09.305987Z",
+    "policy_version": "v1",
+    "input_hash": "hash-jupyter-e2e",
+    "payload": {}
+  },
+  {
+    "event_id": "b3b33dac-35a6-4b04-9279-d859773b9275",
+    "tenant_id": "tenant-a",
+    "sandbox_id": "sb-28113e76",
+    "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+    "dataset_id": "dataset-1",
+    "event_type": "onboarding-precheck",
+    "occurred_at": "2026-02-26T04:38:09.056288Z",
+    "policy_version": "v1",
+    "input_hash": "hash-jupyter-e2e",
+    "payload": {}
+  }
+]

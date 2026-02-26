@@ -1,0 +1,77 @@
+hub:
+  networkPolicy:
+    enabled: false
+  extraConfig:
+    10-hub-connect-url: |
+      c.JupyterHub.hub_connect_url = "http://hub.tds-jupyter.svc.cluster.local:8081"
+      c.KubeSpawner.start_timeout = 900
+      c.KubeSpawner.http_timeout = 300
+  config:
+    JupyterHub:
+      authenticator_class: dummy
+      allow_named_servers: true
+      named_server_limit_per_user: 50
+    DummyAuthenticator:
+      password: admin123
+    KubeSpawner:
+      extra_pod_config:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          fsGroup: 100
+          seccompProfile:
+            type: RuntimeDefault
+      extra_container_config:
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+      profile_list:
+        - display_name: "DEV Standard (2C8G)"
+          slug: dev-standard
+          default: true
+          kubespawner_override:
+            namespace: tds-sandbox-dev
+            image: quay.io/jupyterhub/k8s-singleuser-sample:4.3.2
+            cpu_guarantee: 0.5
+            cpu_limit: 2
+            mem_guarantee: 1G
+            mem_limit: 8G
+            environment:
+              SANDBOX_MODE: DEV
+              NO_PROXY: "localhost,127.0.0.1,.svc,.cluster.local,hub.tds-jupyter.svc.cluster.local"
+        - display_name: "RUN Batch (4C16G)"
+          slug: run-batch
+          kubespawner_override:
+            namespace: tds-sandbox-run
+            image: quay.io/jupyterhub/k8s-singleuser-sample:4.3.2
+            cpu_guarantee: 1
+            cpu_limit: 4
+            mem_guarantee: 2G
+            mem_limit: 16G
+            environment:
+              SANDBOX_MODE: RUN
+              NO_PROXY: "localhost,127.0.0.1,.svc,.cluster.local,hub.tds-jupyter.svc.cluster.local"
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  hosts:
+    - localhost
+
+singleuser:
+  cloudMetadata:
+    blockWithIptables: false
+
+scheduling:
+  userScheduler:
+    enabled: false
+
+prePuller:
+  hook:
+    enabled: false
+  continuous:
+    enabled: false
+

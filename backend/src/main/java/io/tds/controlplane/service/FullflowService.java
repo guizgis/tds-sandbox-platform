@@ -2,9 +2,9 @@ package io.tds.controlplane.service;
 
 import io.tds.controlplane.mapper.AuditEventMapper;
 import io.tds.controlplane.model.AuditEventEntity;
+import io.tds.controlplane.util.TimeUtil;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -87,7 +87,7 @@ public class FullflowService {
         row.put("image", String.valueOf(payload.getOrDefault("image", "default-image")));
         row.put("resource", String.valueOf(payload.getOrDefault("resource", "standard")));
         row.put("ttl_hours", Integer.valueOf(String.valueOf(payload.getOrDefault("ttl", 8))));
-        row.put("created_at", Instant.now().toString());
+        row.put("created_at", TimeUtil.nowIsoOffset());
         sandboxes.put(sandboxId, row);
         return row;
     }
@@ -99,7 +99,7 @@ public class FullflowService {
         }
         row.put("status", "terminated");
         row.put("current_stage", "terminated");
-        row.put("terminated_at", Instant.now().toString());
+        row.put("terminated_at", TimeUtil.nowIsoOffset());
         return row;
     }
 
@@ -126,7 +126,7 @@ public class FullflowService {
             next = 1;
         }
         row.put("ttl_hours", next);
-        row.put("updated_at", Instant.now().toString());
+        row.put("updated_at", TimeUtil.nowIsoOffset());
         return row;
     }
 
@@ -197,7 +197,7 @@ public class FullflowService {
         run.put("gate_status", "blocked");
         run.put("stages", defaultStages());
         run.put("criteria_unmet", new ArrayList<String>());
-        run.put("created_at", Instant.now().toString());
+        run.put("created_at", TimeUtil.nowIsoOffset());
 
         @SuppressWarnings("unchecked")
         Map<String, Object> assertions = (Map<String, Object>) payload.get("environment_assertions");
@@ -348,14 +348,14 @@ public class FullflowService {
             precheckFailed.put("dataset_id", datasetId);
             precheckFailed.put("status", "failed");
             precheckFailed.put("reason", "dataset binding validation failed");
-            precheckFailed.put("checked_at", Instant.now().toString());
+            precheckFailed.put("checked_at", TimeUtil.nowIsoOffset());
             sandboxPrechecks.put(sandboxId, precheckFailed);
             throw new IllegalArgumentException("dataset binding validation failed");
         }
         Map<String, Object> precheckPassed = new LinkedHashMap<String, Object>();
         precheckPassed.put("dataset_id", datasetId);
         precheckPassed.put("status", "passed");
-        precheckPassed.put("checked_at", Instant.now().toString());
+        precheckPassed.put("checked_at", TimeUtil.nowIsoOffset());
         sandboxPrechecks.put(sandboxId, precheckPassed);
         String eventId = emitAudit(
                 String.valueOf(payload.get("tenant_id")),
@@ -395,7 +395,7 @@ public class FullflowService {
         Map<String, Object> binding = new LinkedHashMap<String, Object>();
         binding.put("dataset_id", datasetId);
         binding.put("run_id", String.valueOf(payload.get("run_id")));
-        binding.put("bound_at", Instant.now().toString());
+        binding.put("bound_at", TimeUtil.nowIsoOffset());
         bindings.add(binding);
         String eventId = emitAudit(
                 String.valueOf(payload.get("tenant_id")),
@@ -473,7 +473,7 @@ public class FullflowService {
         req.put("sandbox_id", String.valueOf(payload.get("sandbox_id")));
         req.put("status", "pending_approval");
         req.put("idempotency_key", String.valueOf(payload.get("idempotency_key")));
-        req.put("created_at", Instant.now().toString());
+        req.put("created_at", TimeUtil.nowIsoOffset());
         exports.put(requestId, req);
 
         String eventId = emitAudit(
@@ -524,7 +524,7 @@ public class FullflowService {
         }
         req.put("status", "approved");
         req.put("approval_ref", String.valueOf(payload.getOrDefault("approval_ref", "APR-" + System.currentTimeMillis())));
-        req.put("approved_at", Instant.now().toString());
+        req.put("approved_at", TimeUtil.nowIsoOffset());
         String eventId = emitAudit(
                 String.valueOf(payload.get("tenant_id")),
                 String.valueOf(payload.get("sandbox_id")),
@@ -548,7 +548,7 @@ public class FullflowService {
         }
         req.put("status", "rejected");
         req.put("rejection_reason", String.valueOf(payload.getOrDefault("reason", "manual rejection")));
-        req.put("rejected_at", Instant.now().toString());
+        req.put("rejected_at", TimeUtil.nowIsoOffset());
         String eventId = emitAudit(
                 String.valueOf(payload.get("tenant_id")),
                 String.valueOf(payload.get("sandbox_id")),
@@ -576,7 +576,7 @@ public class FullflowService {
         }
         req.put("status", "completed");
         req.put("execution_receipt_id", "rcpt-" + UUID.randomUUID().toString().substring(0, 8));
-        req.put("executed_at", Instant.now().toString());
+        req.put("executed_at", TimeUtil.nowIsoOffset());
 
         Map<String, Object> run = runs.get(String.valueOf(req.get("run_id")));
         if (run != null) {
@@ -705,7 +705,7 @@ public class FullflowService {
                              String datasetId,
                              Map<String, Object> payload) {
         String eventId = UUID.randomUUID().toString();
-        String occurredAt = Instant.now().toString();
+        String occurredAt = TimeUtil.nowIsoOffset();
 
         AuditEventEntity entity = new AuditEventEntity();
         entity.setEventId(eventId);
@@ -742,7 +742,7 @@ public class FullflowService {
             state.put("degraded", false);
         }
         state.put("snapshot_version", String.valueOf(payload.getOrDefault("version", "v1")));
-        state.put("snapshot_updated_at", Instant.now().toString());
+        state.put("snapshot_updated_at", TimeUtil.nowIsoOffset());
         agents.put(agentId, state);
         return state;
     }
@@ -760,7 +760,7 @@ public class FullflowService {
         failures = ok ? 0 : failures + 1;
         state.put("heartbeat_failures", failures);
         state.put("degraded", failures >= 3);
-        state.put("last_heartbeat_at", Instant.now().toString());
+        state.put("last_heartbeat_at", TimeUtil.nowIsoOffset());
         agents.put(agentId, state);
         return state;
     }

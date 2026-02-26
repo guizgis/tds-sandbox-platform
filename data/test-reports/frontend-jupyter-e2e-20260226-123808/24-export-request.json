@@ -1,0 +1,12 @@
+{
+  "request": {
+    "request_id": "exp-51824d48",
+    "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+    "tenant_id": "tenant-a",
+    "sandbox_id": "sb-28113e76",
+    "status": "pending_approval",
+    "idempotency_key": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff-export",
+    "created_at": "2026-02-26T04:38:09.324Z"
+  },
+  "audit_event_id": "6e89ade0-3d5e-4067-8fbf-242a6fde9ffa"
+}

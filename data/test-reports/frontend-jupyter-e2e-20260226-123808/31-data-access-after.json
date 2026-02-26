@@ -1,0 +1,30 @@
+{
+  "sandbox_id": "sb-28113e76",
+  "tenant_id": "tenant-a",
+  "candidates": [
+    {
+      "dataset_id": "dataset-1",
+      "tenant_id": "tenant-a",
+      "name": "2025年度全行个人消费贷款明细",
+      "tier": "Tier2"
+    },
+    {
+      "dataset_id": "dataset-2",
+      "tenant_id": "tenant-a",
+      "name": "上海市中小企业纳税信用等级表",
+      "tier": "Tier3"
+    }
+  ],
+  "bindings": [
+    {
+      "dataset_id": "dataset-1",
+      "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+      "bound_at": "2026-02-26T04:38:09.305937Z"
+    }
+  ],
+  "last_precheck": {
+    "dataset_id": "dataset-1",
+    "status": "passed",
+    "checked_at": "2026-02-26T04:38:09.056260Z"
+  }
+}

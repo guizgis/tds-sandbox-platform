@@ -1,0 +1,27 @@
+{
+  "sandbox_id": "sb-28113e76",
+  "sandbox_type": "DEV",
+  "notebook_entry_url": "https://notebook.sandbox.tds/user/admin/jupyter-e2e-sandbox",
+  "run_id": "481bf06a-2cb0-493a-9acf-93ae7a9a8eff",
+  "export_request_id": "exp-51824d48",
+  "frontend_routes": [
+    "/ 200",
+    "/sandboxes 200",
+    "/sandboxes/new 200",
+    "/governance/acceptance 200",
+    "/audit/logs 200",
+    "/audit/results 200"
+  ],
+  "final_state": {
+    "current_stage": "export_completed",
+    "latest_gate_status": "ready",
+    "latest_export_status": "completed",
+    "ttl_hours": 10
+  },
+  "data_access": {
+    "bindings": 1,
+    "last_precheck": "passed"
+  },
+  "audit_event_count": 6,
+  "passed": true
+}

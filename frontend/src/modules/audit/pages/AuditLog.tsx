@@ -5,6 +5,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { governanceApi } from '../../governance/api/governanceApi';
+import { formatLocalDateTimeWithZone, getLogTimeZone } from '../../../shared/utils/time';
 
 const { RangePicker } = DatePicker;
 const { Text } = Typography;
@@ -46,7 +47,7 @@ const AuditLog: React.FC = () => {
       dataIndex: 'occurred_at',
       key: 'occurred_at',
       width: 220,
-      render: (text) => <Text code className="text-[12px]">{text}</Text>,
+      render: (text) => <Text code className="text-[12px]">{formatLocalDateTimeWithZone(text)}</Text>,
     },
     {
       title: '事件 ID',
@@ -85,6 +86,7 @@ const AuditLog: React.FC = () => {
         <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           <HistoryOutlined /> 平台审计日志
         </h2>
+        <Text type="secondary">时区: {getLogTimeZone()}</Text>
       </div>
 
       <Card className="shadow-sm border-gray-100 mb-4" size="small">

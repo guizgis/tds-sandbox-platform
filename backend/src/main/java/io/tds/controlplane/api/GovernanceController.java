@@ -7,6 +7,7 @@ import io.tds.controlplane.model.PolicySimulationEntity;
 import io.tds.controlplane.model.SloConfigEntity;
 import io.tds.controlplane.service.GovernanceService;
 import io.tds.controlplane.service.MigrationGovernanceService;
+import io.tds.controlplane.util.TimeUtil;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -135,7 +136,7 @@ public class GovernanceController {
             payload.setEventId(UUID.randomUUID().toString());
         }
         if (payload.getOccurredAt() == null) {
-            payload.setOccurredAt(new Date().toInstant().toString());
+            payload.setOccurredAt(TimeUtil.nowIsoOffset());
         }
         return governanceService.saveAudit(payload);
     }

@@ -5,6 +5,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { governanceApi } from '../../governance/api/governanceApi';
+import { formatLocalDateTimeWithZone, getLogTimeZone } from '../../../shared/utils/time';
 
 type ExportRequest = {
   request_id: string;
@@ -97,6 +98,7 @@ const ResultApproval: React.FC = () => {
       title: '提交时间',
       dataIndex: 'created_at',
       key: 'created_at',
+      render: (text) => formatLocalDateTimeWithZone(text),
     },
     {
       title: '操作',
@@ -125,6 +127,7 @@ const ResultApproval: React.FC = () => {
         <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           <SafetyCertificateOutlined /> 计算结果准出治理
         </h2>
+        <span className="text-xs text-gray-500">时区: {getLogTimeZone()}</span>
       </div>
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-1">
