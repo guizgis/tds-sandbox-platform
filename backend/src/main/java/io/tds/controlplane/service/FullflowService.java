@@ -3,6 +3,10 @@ package io.tds.controlplane.service;
 import io.tds.controlplane.mapper.AuditEventMapper;
 import io.tds.controlplane.model.AuditEventEntity;
 import io.tds.controlplane.util.TimeUtil;
+import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.KubernetesClientBuilder;
+import io.tds.sandbox.v1.Sandbox;
+import io.tds.sandbox.v1.SandboxSpec;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -22,6 +26,8 @@ public class FullflowService {
     };
 
     private final AuditEventMapper auditEventMapper;
+    private final ConnectorIntegrationService connectorIntegrationService;
+    private final KubernetesClient kubernetesClient;
 
     private final ConcurrentHashMap<String, Map<String, Object>> sandboxes = new ConcurrentHashMap<String, Map<String, Object>>();
     private final ConcurrentHashMap<String, Map<String, Object>> runs = new ConcurrentHashMap<String, Map<String, Object>>();
@@ -32,9 +38,36 @@ public class FullflowService {
     private final ConcurrentHashMap<String, List<Map<String, Object>>> sandboxBindings = new ConcurrentHashMap<String, List<Map<String, Object>>>();
     private final ConcurrentHashMap<String, Map<String, Object>> sandboxPrechecks = new ConcurrentHashMap<String, Map<String, Object>>();
 
-    public FullflowService(AuditEventMapper auditEventMapper) {
+    public FullflowService(AuditEventMapper auditEventMapper, ConnectorIntegrationService connectorIntegrationService) {
         this.auditEventMapper = auditEventMapper;
+        this.connectorIntegrationService = connectorIntegrationService;
+        this.kubernetesClient = new KubernetesClientBuilder().build();
         bootstrapDatasets();
+        syncSandboxesFromK8s();
+    }
+
+    private void syncSandboxesFromK8s() {
+        try {
+            List<Sandbox> list = kubernetesClient.resources(Sandbox.class).inNamespace("default").list().getItems();
+            for (Sandbox sb : list) {
+                String sandboxId = sb.getMetadata().getName();
+                SandboxSpec spec = sb.getSpec();
+                Map<String, Object> row = new LinkedHashMap<String, Object>();
+                row.put("sandbox_id", sandboxId);
+                row.put("tenant_id", spec.getTenantId());
+                row.put("name", spec.getName() != null ? spec.getName() : sandboxId);
+                row.put("type", spec.getType());
+                row.put("status", sb.getStatus() != null ? sb.getStatus().getState().toLowerCase() : "running");
+                row.put("current_stage", "environment_ready");
+                row.put("image", spec.getImage());
+                row.put("resource", "standard");
+                row.put("ttl_hours", spec.getTtlHours());
+                row.put("created_at", sb.getStatus() != null ? sb.getStatus().getCreatedAt() : TimeUtil.nowIsoOffset());
+                sandboxes.put(sandboxId, row);
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to sync sandboxes from K8s: " + e.getMessage());
+        }
     }
 
     private void bootstrapDatasets() {
@@ -76,19 +109,52 @@ public class FullflowService {
     }
 
     public Map<String, Object> createSandbox(Map<String, Object> payload) {
+        System.out.println("DEBUG: Creating sandbox with payload: " + payload);
         String sandboxId = "sb-" + UUID.randomUUID().toString().substring(0, 8);
+        String name = String.valueOf(payload.getOrDefault("name", "pending"));
+        String tenantId = String.valueOf(payload.getOrDefault("tenant_id", "tenant-a"));
+        String type = String.valueOf(payload.getOrDefault("type", "DEV"));
+        String image = String.valueOf(payload.getOrDefault("image", "default-image"));
+        Integer ttl = Integer.valueOf(String.valueOf(payload.getOrDefault("ttl", 8)));
+
         Map<String, Object> row = new LinkedHashMap<String, Object>();
         row.put("sandbox_id", sandboxId);
-        row.put("tenant_id", String.valueOf(payload.getOrDefault("tenant_id", "tenant-a")));
-        row.put("name", String.valueOf(payload.getOrDefault("name", "pending")));
-        row.put("type", String.valueOf(payload.getOrDefault("type", "DEV")));
+        row.put("tenant_id", tenantId);
+        row.put("name", name);
+        row.put("type", type);
         row.put("status", "running");
         row.put("current_stage", "environment_ready");
-        row.put("image", String.valueOf(payload.getOrDefault("image", "default-image")));
+        row.put("image", image);
         row.put("resource", String.valueOf(payload.getOrDefault("resource", "standard")));
-        row.put("ttl_hours", Integer.valueOf(String.valueOf(payload.getOrDefault("ttl", 8))));
+        row.put("ttl_hours", ttl);
         row.put("created_at", TimeUtil.nowIsoOffset());
         sandboxes.put(sandboxId, row);
+
+        // Create K8s Sandbox CR
+        try {
+            Sandbox sb = new Sandbox();
+            sb.getMetadata().setName(sandboxId);
+            SandboxSpec spec = new SandboxSpec();
+            spec.setName(name);
+            spec.setTenantId(tenantId);
+            spec.setType(type);
+            spec.setImage(image);
+            spec.setTtlHours(ttl);
+            spec.setDatasetTier("tier1"); // Default
+            spec.setAlgorithmHash("initial-hash");
+            spec.setDatasetIds(new ArrayList<>());
+            
+            SandboxSpec.ResourceSpec res = new SandboxSpec.ResourceSpec();
+            res.setCpu("2");
+            res.setMemory("4Gi");
+            spec.setResourceSpec(res);
+            
+            sb.setSpec(spec);
+            kubernetesClient.resources(Sandbox.class).inNamespace("default").createOrReplace(sb);
+        } catch (Exception e) {
+            System.err.println("Failed to create K8s Sandbox: " + e.getMessage());
+        }
+
         return row;
     }
 
@@ -100,6 +166,14 @@ public class FullflowService {
         row.put("status", "terminated");
         row.put("current_stage", "terminated");
         row.put("terminated_at", TimeUtil.nowIsoOffset());
+
+        // Delete K8s Sandbox CR
+        try {
+            kubernetesClient.resources(Sandbox.class).inNamespace("default").withName(sandboxId).delete();
+        } catch (Exception e) {
+            System.err.println("Failed to delete K8s Sandbox: " + e.getMessage());
+        }
+
         return row;
     }
 
@@ -387,6 +461,13 @@ public class FullflowService {
         }
         markStage(run, "data_onboarded", "succeeded", null);
         String sandboxId = String.valueOf(payload.get("sandbox_id"));
+        
+        // 1.3: Negotiate contract and get access token via Connector
+        String consumerTenantId = String.valueOf(payload.get("tenant_id"));
+        String providerTenantId = String.valueOf(dataset.get("tenant_id"));
+        Map<String, Object> contract = connectorIntegrationService.negotiateContract(consumerTenantId, providerTenantId, datasetId);
+        Map<String, Object> tokenResp = connectorIntegrationService.getAccessToken(String.valueOf(contract.get("contract_id")));
+
         List<Map<String, Object>> bindings = sandboxBindings.get(sandboxId);
         if (bindings == null) {
             bindings = Collections.synchronizedList(new ArrayList<Map<String, Object>>());
@@ -396,7 +477,11 @@ public class FullflowService {
         binding.put("dataset_id", datasetId);
         binding.put("run_id", String.valueOf(payload.get("run_id")));
         binding.put("bound_at", TimeUtil.nowIsoOffset());
+        binding.put("contract_id", contract.get("contract_id"));
+        binding.put("data_endpoint", tokenResp.get("endpoint"));
+        binding.put("access_token", tokenResp.get("access_token")); // In real scenario, store this securely and pass to init-container
         bindings.add(binding);
+
         String eventId = emitAudit(
                 String.valueOf(payload.get("tenant_id")),
                 String.valueOf(payload.get("sandbox_id")),
@@ -471,7 +556,11 @@ public class FullflowService {
         req.put("run_id", runId);
         req.put("tenant_id", String.valueOf(payload.get("tenant_id")));
         req.put("sandbox_id", String.valueOf(payload.get("sandbox_id")));
-        req.put("status", "pending_approval");
+        
+        // 3.2 Mock scheduling DLP Scanner Job
+        req.put("status", "scanning"); 
+        req.put("dlp_status", "pending");
+        
         req.put("idempotency_key", String.valueOf(payload.get("idempotency_key")));
         req.put("created_at", TimeUtil.nowIsoOffset());
         exports.put(requestId, req);
@@ -486,6 +575,18 @@ public class FullflowService {
                 null,
                 req
         );
+
+        // Async simulate scanner finishing
+        new Thread(() -> {
+            try {
+                Thread.sleep(2000); // simulate scan time
+                req.put("dlp_status", "PASS");
+                req.put("status", "pending_approval"); // Moves to approval after scan
+                req.put("updated_at", TimeUtil.nowIsoOffset());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }).start();
 
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("request", req);
@@ -574,8 +675,17 @@ public class FullflowService {
         if (!"approved".equals(req.get("status"))) {
             throw new IllegalStateException("request must be approved before execute");
         }
+
+        // 4.1 & 4.2 Invoke Connector to transfer data
+        Map<String, Object> transfer = connectorIntegrationService.transferData(
+            String.valueOf(req.get("tenant_id")), 
+            String.valueOf(payload.getOrDefault("consumer_tenant_id", "external-consumer")),
+            "s3://exported-data/" + req.get("run_id")
+        );
+
         req.put("status", "completed");
-        req.put("execution_receipt_id", "rcpt-" + UUID.randomUUID().toString().substring(0, 8));
+        req.put("execution_receipt_id", transfer.get("transfer_id"));
+        req.put("transfer_status", transfer.get("status"));
         req.put("executed_at", TimeUtil.nowIsoOffset());
 
         Map<String, Object> run = runs.get(String.valueOf(req.get("run_id")));
@@ -583,10 +693,11 @@ public class FullflowService {
             markStage(run, "export_completed", "succeeded", null);
         }
 
+        // 4.3 Log audit event for connector transfer
         String eventId = emitAudit(
                 String.valueOf(req.get("tenant_id")),
                 String.valueOf(req.get("sandbox_id")),
-                "export-executed",
+                "export-executed-via-connector",
                 String.valueOf(payload.get("policy_version")),
                 String.valueOf(payload.get("input_hash")),
                 String.valueOf(req.get("run_id")),

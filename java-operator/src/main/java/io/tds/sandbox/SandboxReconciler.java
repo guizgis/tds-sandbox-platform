@@ -152,7 +152,19 @@ public class SandboxReconciler implements Reconciler<Sandbox> {
         List<String> datasetIds = Optional.ofNullable(spec.getDatasetIds()).orElse(List.of());
         String datasetId = datasetIds.isEmpty() ? "unknown" : datasetIds.get(0);
         List<VolumeMount> datasetMounts = buildDatasetMounts(datasetIds);
+        List<VolumeMount> datasetMountsReadWrite = buildDatasetMountsReadWrite(datasetIds);
         List<io.fabric8.kubernetes.api.model.Volume> datasetVolumes = buildDatasetVolumes(datasetIds);
+
+        // Map DataContracts to environment variables
+        StringBuilder fetcherEnv = new StringBuilder();
+        if (spec.getDataContracts() != null) {
+            for (SandboxSpec.DataContract c : spec.getDataContracts()) {
+                fetcherEnv.append(c.getDatasetId()).append(",")
+                          .append(c.getContractId()).append(",")
+                          .append(c.getEndpoint()).append(",")
+                          .append(c.getTokenRef()).append(";");
+            }
+        }
 
         Pod pod = new PodBuilder()
                 .withNewMetadata()
@@ -174,6 +186,15 @@ public class SandboxReconciler implements Reconciler<Sandbox> {
                 .withName("secrets-volume")
                 .withMountPath("/secrets")
                 .endVolumeMount()
+                .endInitContainer()
+                .addNewInitContainer()
+                .withName("data-fetcher")
+                .withImage("tds/data-fetcher:latest")
+                .withEnv(
+                        new EnvVar("SANDBOX_ID", sbName, null),
+                        new EnvVar("DATA_CONTRACTS", fetcherEnv.toString(), null)
+                )
+                .addAllToVolumeMounts(datasetMountsReadWrite)
                 .endInitContainer()
                 .addNewContainer()
                 .withName("worker")
@@ -329,6 +350,23 @@ public class SandboxReconciler implements Reconciler<Sandbox> {
                 .collect(Collectors.toList());
     }
 
+    private static List<VolumeMount> buildDatasetMountsReadWrite(List<String> datasetIds) {
+        if (datasetIds == null || datasetIds.isEmpty()) {
+            return List.of(new VolumeMountBuilder()
+                    .withName("input-data")
+                    .withMountPath("/data/input")
+                    .withReadOnly(false)
+                    .build());
+        }
+        return datasetIds.stream()
+                .map(id -> new VolumeMountBuilder()
+                        .withName(volumeName(id))
+                        .withMountPath("/data/input/" + id)
+                        .withReadOnly(false)
+                        .build())
+                .collect(Collectors.toList());
+    }
+
     private static List<io.fabric8.kubernetes.api.model.Volume> buildDatasetVolumes(List<String> datasetIds) {
         if (datasetIds == null || datasetIds.isEmpty()) {
             return List.of(new VolumeBuilder()
@@ -339,10 +377,7 @@ public class SandboxReconciler implements Reconciler<Sandbox> {
         return datasetIds.stream()
                 .map(id -> new VolumeBuilder()
                         .withName(volumeName(id))
-                        .withPersistentVolumeClaim(new PersistentVolumeClaimVolumeSourceBuilder()
-                                .withClaimName("dataset-" + id)
-                                .withReadOnly(true)
-                                .build())
+                        .withNewEmptyDir().endEmptyDir()
                         .build())
                 .collect(Collectors.toList());
     }

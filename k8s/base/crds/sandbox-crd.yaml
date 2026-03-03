@@ -37,6 +37,22 @@ spec:
                     gpu: { type: string }
                 ttlHours: { type: integer, default: 8 }
                 policyRefs: { type: array, items: { type: string } }
+                dataContracts:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      datasetId: { type: string }
+                      contractId: { type: string }
+                      endpoint: { type: string }
+                      tokenRef: { type: string }
+                exportRoutes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      consumerDid: { type: string }
+                      endpoint: { type: string }
             status:
               type: object
               properties:

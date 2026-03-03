@@ -62,18 +62,25 @@ spec:
     }
   };
 
-  const onFinish = async (formValues: CreateSandboxForm) => {
-    await governanceApi.createSandbox({
-      tenant_id: tenantId,
-      name: formValues.name,
-      type: formValues.type,
-      ttl: formValues.ttl,
-      image: formValues.image,
-      resource: selectedResource,
-      datasets: formValues.datasets || [],
-    });
-    message.success('沙箱已提交到控制面，生命周期状态将实时更新。');
-    setTimeout(() => navigate('/sandboxes'), 700);
+  const onFinish = async () => {
+    // 使用 getFieldsValue(true) 确保获取到所有步骤（包括当前未显示的）的字段值
+    const formValues = form.getFieldsValue(true);
+    
+    try {
+      await governanceApi.createSandbox({
+        tenant_id: tenantId,
+        name: formValues.name,
+        type: formValues.type,
+        ttl: formValues.ttl,
+        image: formValues.image,
+        resource: selectedResource,
+        datasets: formValues.datasets || [],
+      });
+      message.success('沙箱已提交到控制面，生命周期状态将实时更新。');
+      setTimeout(() => navigate('/sandboxes'), 700);
+    } catch (err) {
+      message.error('创建沙箱失败: ' + (err as Error).message);
+    }
   };
 
   const resourceOptions = [
@@ -101,8 +108,9 @@ spec:
         className="mb-8"
       />
 
-      <Form form={form} layout="vertical" onFinish={onFinish} initialValues={{ type: 'DEV', ttl: 8, resource: 'standard' }}>
-        {currentStep === 0 ? (
+      <Form form={form} layout="vertical" onFinish={onFinish} initialValues={{ type: 'DEV', ttl: 8, image: 'tds/python-3.9-data-science:v2' }} preserve={true}>
+        {/* Step 0: 环境配置 */}
+        <div style={{ display: currentStep === 0 ? 'block' : 'none' }}>
           <Card title="基础环境配置" bordered={false} className="shadow-sm">
             <Form.Item label="沙箱名称" name="name" rules={[{ required: true, message: '请输入沙箱名称' }]}>
               <Input placeholder="例如: 财务指标分析-2026Q1" size="large" />
@@ -145,9 +153,10 @@ spec:
               </div>
             </Form.Item>
           </Card>
-        ) : null}
+        </div>
 
-        {currentStep === 1 ? (
+        {/* Step 1: 数据授权 */}
+        <div style={{ display: currentStep === 1 ? 'block' : 'none' }}>
           <Card title="数据授权与范围" bordered={false} className="shadow-sm">
             <Alert message="合规提示" description="DEV 模式仅支持挂载样例数据或脱敏数据，具体以策略判定为准。" type="warning" showIcon className="mb-4" />
             <Form.Item label="待分析数据集" name="datasets" rules={[{ required: true, message: '请至少选择一个数据集' }]}>
@@ -161,9 +170,10 @@ spec:
             </Form.Item>
             {datasetsQuery.isError ? <Alert type="error" showIcon message="数据集目录加载失败" /> : null}
           </Card>
-        ) : null}
+        </div>
 
-        {currentStep === 2 ? (
+        {/* Step 2: 策略预览与确认 */}
+        <div style={{ display: currentStep === 2 ? 'block' : 'none' }}>
           <div className="grid grid-cols-2 gap-6">
             <Card title="安全合规承诺" bordered={false} className="shadow-sm">
               <div className="space-y-4 text-[13px] text-gray-600">
@@ -185,7 +195,7 @@ spec:
               <pre className="text-[11px] text-green-400 font-mono h-64 overflow-auto">{generatedManifest}</pre>
             </Card>
           </div>
-        ) : null}
+        </div>
 
         <div className="flex justify-between items-center mt-6">
           <Button disabled={currentStep === 0} onClick={() => setCurrentStep(currentStep - 1)}>上一步</Button>

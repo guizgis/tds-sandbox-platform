@@ -127,7 +127,9 @@ const SandboxList: React.FC = () => {
   const navigate = useNavigate();
   const [loadingModal, setLoadingModal] = useState(false);
   const [loadingPercent, setLoadingPercent] = useState(0);
-  const [activeSb, setActiveSb] = useState('');
+  // 解耦标识 ID 与 显示名称
+  const [activeSbId, setActiveSbId] = useState('');
+  const [activeSbName, setActiveSbName] = useState('');
   const openTimerRef = useRef<number | null>(null);
 
   const [detailOpen, setDetailOpen] = useState(false);
@@ -163,10 +165,13 @@ const SandboxList: React.FC = () => {
       ? 'http://127.0.0.1:8088'
       : 'https://notebook.sandbox.tds');
 
-  const handleOpenNotebook = (name: string) => {
+  const handleOpenNotebook = (record: RuntimeSandbox) => {
     if (loadingModal) return; // Prevent double click
     
-    setActiveSb(name);
+    // 设置物理标识用于 URL，设置友好名称用于 Modal
+    setActiveSbId(record.sandbox_id);
+    setActiveSbName(record.name);
+    
     setLoadingModal(true);
     setLoadingPercent(0);
 
@@ -185,20 +190,28 @@ const SandboxList: React.FC = () => {
       });
     }, 300);
     openTimerRef.current = timer;
+
+    // 存储当前点击的沙箱规格信息
+    notebookTypeRef.current = record.type;
+    notebookResourceRef.current = record.resource;
   };
+
+  const notebookTypeRef = useRef<string>('DEV');
+  const notebookResourceRef = useRef<string>('standard');
 
   useEffect(() => {
     if (loadingPercent >= 100 && loadingModal) {
       const openWindow = () => {
         setLoadingModal(false);
-        const url = `${notebookBaseUrl}/user/admin/${encodeURIComponent(activeSb)}`;
+        // 使用 sandbox_id (sb-xxxx) 代替中文名称，确保 DNS 与 K8s Label 合规
+        const url = `${notebookBaseUrl}/hub/spawn/admin/${encodeURIComponent(activeSbId)}?sandbox_type=${notebookTypeRef.current}&resource=${notebookResourceRef.current}`;
         window.open(url, '_blank', 'noopener,noreferrer');
       };
       
       const timer = setTimeout(openWindow, 500);
       return () => clearTimeout(timer);
     }
-  }, [loadingPercent, loadingModal, activeSb, notebookBaseUrl]);
+  }, [loadingPercent, loadingModal, activeSbId, notebookBaseUrl]);
 
   useEffect(() => {
     return () => {
@@ -390,8 +403,8 @@ const SandboxList: React.FC = () => {
                 type="primary"
                 size="small"
                 icon={<DesktopOutlined />}
-                loading={loadingModal && activeSb === record.name}
-                onClick={() => handleOpenNotebook(record.name)}
+                loading={loadingModal && activeSbId === record.sandbox_id}
+                onClick={() => handleOpenNotebook(record)}
               >
                 进入 Notebook
               </Button>
@@ -438,7 +451,7 @@ const SandboxList: React.FC = () => {
         <div className="py-8 text-center space-y-4">
           <Progress type="circle" percent={loadingPercent} />
           <div className="text-gray-500">
-            正在通过受控网关接入沙箱: <Text strong>{activeSb}</Text>
+            正在通过受控网关接入沙箱: <Text strong>{activeSbName}</Text>
             <br />
             正在校验 OIDC 身份凭证...
           </div>

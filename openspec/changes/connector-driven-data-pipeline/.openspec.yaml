@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-02-26
+description: "沙箱与可信空间连接器(Connector)联动，实现数据入站、受控处理与合规出站的端到端闭环。"

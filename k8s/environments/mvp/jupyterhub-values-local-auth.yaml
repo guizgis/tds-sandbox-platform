@@ -6,6 +6,61 @@ hub:
       c.JupyterHub.hub_connect_url = "http://hub.tds-jupyter.svc.cluster.local:8081"
       c.KubeSpawner.start_timeout = 900
       c.KubeSpawner.http_timeout = 300
+
+      def pre_spawn_hook(spawner):
+          # 从 URL 参数中获取运行模式和资源规格
+          sandbox_type = spawner.handler.get_argument('sandbox_type', 'DEV')
+          resource_type = spawner.handler.get_argument('resource', 'standard')
+          sandbox_id = spawner.name
+          
+          # 1. 动态注入资源限额
+          if resource_type == 'compute':
+              spawner.cpu_limit = 4
+              spawner.mem_limit = '16G'
+          elif resource_type == 'gpu':
+              spawner.cpu_limit = 8
+              spawner.mem_limit = '32G'
+              # 此处可扩展 GPU 调度逻辑
+          else: # standard
+              spawner.cpu_limit = 2
+              spawner.mem_limit = '8G'
+
+          # 2. 映射镜像（此处可根据业务需求区分 DEV/RUN 镜像）
+          spawner.image = "quay.io/jupyterhub/k8s-singleuser-sample:4.3.2"
+
+          # 动态注入数据目录挂载
+          spawner.volumes = [
+              {
+                  'name': 'data-input',
+                  'emptyDir': {}
+              }
+          ]
+          spawner.volume_mounts = [
+              {
+                  'name': 'data-input',
+                  'mountPath': '/data/input',
+                  'readOnly': False
+              }
+          ]
+          # 注入演示用的 Sample 数据
+          spawner.init_containers = [
+              {
+                  'name': 'data-filler',
+                  'image': 'alpine',
+                  'imagePullPolicy': 'IfNotPresent',
+                  'command': ['sh', '-c', 'mkdir -p /data/input/dataset-1 && echo "name,age\nalice,25\nbob,30" > /data/input/dataset-1/sample.csv'],
+                  'volumeMounts': [{'name': 'data-input', 'mountPath': '/data/input'}],
+                  'securityContext': {
+                      'allowPrivilegeEscalation': False,
+                      'capabilities': {'drop': ['ALL']},
+                      'runAsNonRoot': True,
+                      'runAsUser': 1000,
+                      'seccompProfile': {'type': 'RuntimeDefault'}
+                  }
+              }
+          ]
+
+      c.KubeSpawner.pre_spawn_hook = pre_spawn_hook
   config:
     JupyterHub:
       authenticator_class: dummy
@@ -14,6 +69,8 @@ hub:
     DummyAuthenticator:
       password: admin123
     KubeSpawner:
+      # Pod 名称格式：jupyter-<user>-<sandbox_id>
+      pod_name_template: "jupyter-{username}-{servername}"
       extra_pod_config:
         securityContext:
           runAsNonRoot: true
@@ -22,9 +79,10 @@ hub:
           seccompProfile:
             type: RuntimeDefault
       extra_container_config:
+        imagePullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: true
+          readOnlyRootFilesystem: false
           capabilities:
             drop:
               - ALL
@@ -35,6 +93,7 @@ hub:
           kubespawner_override:
             namespace: tds-sandbox-dev
             image: quay.io/jupyterhub/k8s-singleuser-sample:4.3.2
+            image_pull_policy: IfNotPresent
             cpu_guarantee: 0.5
             cpu_limit: 2
             mem_guarantee: 1G
@@ -47,6 +106,7 @@ hub:
           kubespawner_override:
             namespace: tds-sandbox-run
             image: quay.io/jupyterhub/k8s-singleuser-sample:4.3.2
+            image_pull_policy: IfNotPresent
             cpu_guarantee: 1
             cpu_limit: 4
             mem_guarantee: 2G
@@ -62,6 +122,8 @@ ingress:
     - localhost
 
 singleuser:
+  image:
+    pullPolicy: IfNotPresent
   cloudMetadata:
     blockWithIptables: false
 
@@ -74,4 +136,3 @@ prePuller:
     enabled: false
   continuous:
     enabled: false
-
